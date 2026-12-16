@@ -1,0 +1,66 @@
+# WWWyyy
+
+たるてぃの個人ウェブサイト(https://www.tarutyyy.boo)。
+
+自分のためのインターネット上の空間として、文章を書き、思考を記録し、制作物を置き、
+技術的な実験を行う場所です。世界観と設計思想は [docs/concept.md](docs/concept.md) を参照してください。
+
+## 現在の状態
+
+- 実装済み: 扉ページのみ(サイト名、罫線、サブタイトル、X と GitHub へのリンク)
+- 未実装: 記事、目次、文字遷移エンジン、アクセスカウンターなど(計画は [docs/roadmap.md](docs/roadmap.md))
+- 未実施: Cloudflare へのデプロイ、独自ドメインの設定
+
+## 技術スタック
+
+SvelteKit 3 / Svelte 5 / TypeScript (strict) / Vanilla CSS / Vite /
+Vitest / Playwright / Cloudflare Workers(adapter-cloudflare)/ Nix Flakes + direnv。
+選定理由は [docs/architecture.md](docs/architecture.md) にあります。
+
+## 開発環境
+
+[Nix](https://nixos.org/)(flakes 有効)と [direnv](https://direnv.net/) が必要です。
+Node.js 24 と pnpm は `flake.nix` が用意するので、グローバルにインストールする必要はありません。
+
+```bash
+cd WWWyyy
+direnv allow        # 初回のみ。以後は cd するだけで環境が有効になる
+pnpm install
+```
+
+direnv を使わない場合は、コマンドの前に `nix develop -c` を付けてください。
+
+```bash
+nix develop -c pnpm install
+```
+
+### Nix の取得が止まるとき
+
+Nix 2.36 では、`flake.lock` の入力を初回に取得する際、ダウンロードが途中で止まることがありました。
+その場合は次のコマンドで入力を直接取得してから、やり直してください。
+
+```bash
+nix flake archive --option substitute false
+```
+
+## コマンド
+
+| コマンド             | 内容                                                     |
+| -------------------- | -------------------------------------------------------- |
+| `pnpm run dev`       | 開発サーバーを起動する(http://localhost:5173)            |
+| `pnpm run build`     | 本番ビルド(静的生成を含む)                               |
+| `pnpm run preview`   | 本番ビルドを Cloudflare の実行環境(workerd)で確認する    |
+| `pnpm run check`     | 型チェックと Svelte のチェック                           |
+| `pnpm run lint`      | Prettier のチェックと ESLint                             |
+| `pnpm run format`    | Prettier で整形する                                      |
+| `pnpm run test:unit` | Vitest による単体テスト                                  |
+| `pnpm run test:e2e`  | Playwright によるブラウザテスト(build と preview を含む) |
+| `pnpm run test`      | 単体テストと e2e テストの両方                            |
+
+e2e テストは Playwright 同梱のブラウザをダウンロードせず、システムの Google Chrome を使います。
+Chrome が `google-chrome-stable` として入っていない環境では、`playwright.config.ts` の `channel` を調整してください。
+
+## ブランチ
+
+`feature → staging → master` の流れを基本とします。ただし当面は開発速度を優先し、
+`staging` を経由せず `master` へ直接取り込むことがあります。
