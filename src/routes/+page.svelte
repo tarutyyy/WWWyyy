@@ -1,3 +1,8 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import { articles } from '#lib/articles.ts';
+</script>
+
 <svelte:head>
 	<title>WWWyyy</title>
 	<meta name="description" content="たるてぃのウェブサイト" />
@@ -6,7 +11,17 @@
 <main class="titlepage">
 	<h1>WWWyyy</h1>
 	<hr />
-	<p class="subtitle">たるてぃのウェブサイト</p>
+	<div class="below">
+		<p class="subtitle">たるてぃのウェブサイト</p>
+
+		<nav class="articles" aria-label="記事">
+			<ul>
+				{#each articles as article (article.id)}
+					<li><a href={resolve('/articles/[id]', { id: article.id })}>{article.title}</a></li>
+				{/each}
+			</ul>
+		</nav>
+	</div>
 
 	<nav aria-label="外部リンク">
 		<ul>
@@ -47,17 +62,25 @@
 		border-top: 1px solid var(--ink);
 	}
 
-	.subtitle {
+	/* 3 行目。サブタイトルの下に記事への入口を、控えめに置く。 */
+	.below {
 		align-self: start;
 		margin-top: 1.75rem;
+	}
+
+	.subtitle {
 		font-size: clamp(0.875rem, 0.8rem + 0.4vw, 1rem);
 		letter-spacing: 0.3em;
 		padding-left: 0.3em;
 		line-height: 1.8;
 	}
 
+	.articles {
+		margin-top: 2.5rem;
+	}
+
 	/* 外部リンクは紙面の下部に小さく置く */
-	nav {
+	nav:not(.articles) {
 		position: absolute;
 		left: 0;
 		right: 0;
@@ -66,8 +89,9 @@
 
 	ul {
 		display: flex;
+		flex-wrap: wrap;
 		justify-content: center;
-		gap: 2.5rem;
+		gap: 0.75rem 2.5rem;
 		margin: 0;
 		padding: 0;
 		list-style: none;

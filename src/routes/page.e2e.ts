@@ -6,8 +6,9 @@ test('扉ページには必要な文言とリンクが表示される', async ({
 	await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
 	await expect(page.getByRole('heading', { level: 1, name: 'WWWyyy' })).toBeVisible();
 	await expect(page.getByText('たるてぃのウェブサイト')).toBeVisible();
+	// 扉ページの文言は、記事への入口が加わっても、見出し・サブタイトル・外部リンクがこの順に並ぶ。
 	await expect(page.locator('main')).toHaveText(
-		/^\s*WWWyyy\s*たるてぃのウェブサイト\s*X\s*GitHub\s*$/
+		/^\s*WWWyyy\s*たるてぃのウェブサイト[\s\S]*X\s*GitHub\s*$/
 	);
 
 	await expect(page.getByRole('link', { name: 'X' })).toHaveAttribute(

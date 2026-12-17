@@ -1,0 +1,32 @@
+import { describe, expect, test } from 'vitest';
+import { articles, getArticle, readArticle } from './articles';
+
+describe('articles', () => {
+	test('2 件以上の記事がある', () => {
+		expect(articles.length).toBeGreaterThanOrEqual(2);
+	});
+
+	test('記事 ID は重複しない', () => {
+		const ids = articles.map((article) => article.id);
+		expect(new Set(ids).size).toBe(ids.length);
+	});
+
+	test('すべての記事が、情報コアに解決できる', () => {
+		for (const { id, coreIds } of articles) {
+			expect(readArticle(id)?.cores.map((core) => core.id)).toEqual(coreIds);
+		}
+	});
+});
+
+describe('getArticle / readArticle', () => {
+	test('存在しない記事 ID には undefined を返す', () => {
+		expect(getArticle('nothing')).toBeUndefined();
+		expect(readArticle('nothing')).toBeUndefined();
+	});
+
+	test('記事のタイトルと、構成どおりの本文を返す', () => {
+		const article = readArticle('article-1');
+		expect(article?.title).toBe('情報と記事');
+		expect(article?.cores.length).toBe(2);
+	});
+});
