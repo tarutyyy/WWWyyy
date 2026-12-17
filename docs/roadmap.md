@@ -10,13 +10,14 @@
 - [x] Vitest と Playwright の最小構成(単体テストは対象がないため 0 件、e2e は 3 件)
 - [x] 扉ページ(当初は Coming Soon のみ。のちに罫線を画面中央に置く配置と、X・GitHub へのリンクを追加)
 - [x] ドキュメント(README、CLAUDE.md、`docs/`)
+- [x] `workers.dev` へのデプロイ(`pnpm run deploy`)
 
 ## 今後の予定
 
 順番は目安です。
 
-1. **Cloudflare Workers へのデプロイ** — 設定ファイルの扱いを公式ドキュメントで確認する。
-2. **独自ドメインの設定** — `www.tarutyyy.boo`。
+1. ~~Cloudflare Workers へのデプロイ~~ — `workers.dev` には実施済み(`pnpm run deploy`)。
+2. **独自ドメインの設定** — `www.tarutyyy.boo`。`cf` では `cloudflare.config.ts` の `worker.domains` で設定する仕様のようなので、設定方法を確認する。
 3. **アクセスカウンターの検討** — Workers + D1。カウント方法は未定。
 4. **文字遷移エンジンの技術検証** — 下の PoC を順に進める。
 5. **記事管理システム** — Markdown から記事を生成する。

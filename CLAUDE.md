@@ -42,11 +42,17 @@ LP や SaaS 風のデザインは、明確な理由がない限り入れない�
 
 ## 開発環境
 
-Nix Flakes + direnv。Node.js 24 と pnpm は `flake.nix` が提供する。グローバルインストールは避ける。
+Nix Flakes + direnv。Node.js 24、pnpm、wrangler は `flake.nix` が提供する。グローバルインストールは避ける。
 コマンドは README の表を参照。direnv が効いていないシェルでは `nix develop -c pnpm ...` を使う。
 
 Nix 2.36 では `flake.lock` の入力取得が止まることがある。
 その場合は `nix flake archive --option substitute false` を実行する。
+
+## デプロイ
+
+`pnpm run deploy`(`vite build && cf deploy --prebuilt`)。Cloudflare の CLI は `cf` を使い、wrangler ではデプロイしない
+(アダプター v10 の出力形式 `.cloudflare/output/v1` を wrangler が認識しないため)。
+実際のデプロイは、ユーザーの明示的な指示があったときだけ行う。確認には `--dry-run` を使う。
 
 ## 変更後に実行する確認
 
