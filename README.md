@@ -9,7 +9,8 @@
 
 - 実装済み: 扉ページのみ(サイト名、罫線、サブタイトル、X と GitHub へのリンク)
 - 未実装: 記事、目次、文字遷移エンジン、アクセスカウンターなど(計画は [docs/roadmap.md](docs/roadmap.md))
-- 未実施: Cloudflare へのデプロイ、独自ドメインの設定
+- 公開中: https://wwwyyy.geeken-iniad-3b2.workers.dev(Cloudflare Workers、`workers.dev` のアドレス)
+- 未実施: 独自ドメイン(www.tarutyyy.boo)の設定
 
 ## 技術スタック
 
@@ -20,7 +21,7 @@ Vitest / Playwright / Cloudflare Workers(adapter-cloudflare)/ Nix Flakes + diren
 ## 開発環境
 
 [Nix](https://nixos.org/)(flakes 有効)と [direnv](https://direnv.net/) が必要です。
-Node.js 24 と pnpm は `flake.nix` が用意するので、グローバルにインストールする必要はありません。
+Node.js 24、pnpm、wrangler(Cloudflare の CLI)は `flake.nix` が用意するので、グローバルにインストールする必要はありません。
 
 ```bash
 cd WWWyyy
@@ -45,20 +46,34 @@ nix flake archive --option substitute false
 
 ## コマンド
 
-| コマンド             | 内容                                                     |
-| -------------------- | -------------------------------------------------------- |
-| `pnpm run dev`       | 開発サーバーを起動する(http://localhost:5173)            |
-| `pnpm run build`     | 本番ビルド(静的生成を含む)                               |
-| `pnpm run preview`   | 本番ビルドを Cloudflare の実行環境(workerd)で確認する    |
-| `pnpm run check`     | 型チェックと Svelte のチェック                           |
-| `pnpm run lint`      | Prettier のチェックと ESLint                             |
-| `pnpm run format`    | Prettier で整形する                                      |
-| `pnpm run test:unit` | Vitest による単体テスト                                  |
-| `pnpm run test:e2e`  | Playwright によるブラウザテスト(build と preview を含む) |
-| `pnpm run test`      | 単体テストと e2e テストの両方                            |
+| コマンド             | 内容                                                                               |
+| -------------------- | ---------------------------------------------------------------------------------- |
+| `pnpm run dev`       | 開発サーバーを起動する(http://localhost:5173)                                      |
+| `pnpm run build`     | 本番ビルド(静的生成を含む)                                                         |
+| `pnpm run deploy`    | 本番ビルドして Cloudflare Workers にデプロイする(`--dry-run` を付けると送信しない) |
+| `pnpm run preview`   | 本番ビルドを Cloudflare の実行環境(workerd)で確認する                              |
+| `pnpm run check`     | 型チェックと Svelte のチェック                                                     |
+| `pnpm run lint`      | Prettier のチェックと ESLint                                                       |
+| `pnpm run format`    | Prettier で整形する                                                                |
+| `pnpm run test:unit` | Vitest による単体テスト                                                            |
+| `pnpm run test:e2e`  | Playwright によるブラウザテスト(build と preview を含む)                           |
+| `pnpm run test`      | 単体テストと e2e テストの両方                                                      |
 
 e2e テストは Playwright 同梱のブラウザをダウンロードせず、システムの Google Chrome を使います。
 Chrome が `google-chrome-stable` として入っていない環境では、`playwright.config.ts` の `channel` を調整してください。
+
+## デプロイ
+
+デプロイには Cloudflare の CLI `cf` を使います(開発依存に入っています)。
+`cf deploy` 単体は、現時点で SvelteKit を自動認識できず(「対応していない」と終了します)、
+`vite build` でビルドしたうえで `--prebuilt` を付ける形で実行しています。
+
+```bash
+pnpm exec cf auth login        # 初回のみ。ブラウザで認可する(wrangler のログインとは別)
+pnpm exec cf auth whoami       # ログイン中のアカウントを確認する
+pnpm run deploy --dry-run      # 送信せずに確認する
+pnpm run deploy                # 実際にデプロイする
+```
 
 ## ブランチ
 
