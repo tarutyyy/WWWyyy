@@ -1,0 +1,34 @@
+[
+	{
+		"id": "article-1",
+		"title": "情報と記事",
+		"skeleton": {
+			"nodes": [
+				{ "id": "node-1", "version": 1 },
+				{ "id": "node-2", "version": 1 }
+			],
+			"edges": [{ "id": "edge-1", "version": 1 }]
+		},
+		"order": [
+			{ "kind": "node", "id": "node-1" },
+			{ "kind": "node", "id": "node-2" }
+		],
+		"showGraph": false
+	},
+	{
+		"id": "article-2",
+		"title": "共有される情報",
+		"skeleton": {
+			"nodes": [
+				{ "id": "node-3", "version": 1 },
+				{ "id": "node-2", "version": 1 }
+			],
+			"edges": []
+		},
+		"order": [
+			{ "kind": "node", "id": "node-3" },
+			{ "kind": "node", "id": "node-2" }
+		],
+		"showGraph": false
+	}
+]

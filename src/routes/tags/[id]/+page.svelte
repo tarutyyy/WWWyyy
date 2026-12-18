@@ -1,9 +1,13 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import type { ResolvedItem } from '#lib/arrangement-resolver.ts';
 	import ArticleBody from '#lib/components/ArticleBody.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+
+	// タグのページは、結びつく Node を、そのまま読み順の要素として並べる。
+	const items = $derived<ResolvedItem[]>(data.nodes.map((node) => ({ kind: 'node', node })));
 </script>
 
 <svelte:head>
@@ -13,7 +17,7 @@
 <main class="page">
 	<section>
 		<h1>{data.name}</h1>
-		<ArticleBody nodes={data.nodes} />
+		<ArticleBody {items} />
 	</section>
 
 	<nav aria-label="戻る">

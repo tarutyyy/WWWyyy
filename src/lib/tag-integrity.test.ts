@@ -62,7 +62,7 @@ describe('サンプルのタグ', () => {
 
 	test('Node の型にタグの情報が入り込んでいない', () => {
 		for (const node of sampleNodes) {
-			expect(Object.keys(node).sort()).toEqual(['body', 'id']);
+			expect(Object.keys(node).sort()).toEqual(['author', 'body', 'createdAt', 'id', 'version']);
 		}
 	});
 });

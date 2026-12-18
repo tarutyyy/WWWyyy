@@ -1,11 +1,13 @@
 import { expect, test } from '@playwright/test';
-import articles from '../../lib/data/article-compositions.json' with { type: 'json' };
+import articles from '../../lib/data/arrangements.json' with { type: 'json' };
 import nodes from '../../lib/data/sprig-nodes.json' with { type: 'json' };
 
 const bodyOf = (id: string) => nodes.find((node) => node.id === id)!.body;
+const nodeIdsOf = (article: (typeof articles)[number]) =>
+	article.order.flatMap((item) => (item.kind === 'node' ? [item.id] : []));
 const [first, second] = articles;
 // 2 つの記事が共有している Node
-const sharedId = first.nodeIds.find((id) => second.nodeIds.includes(id))!;
+const sharedId = nodeIdsOf(first).find((id) => nodeIdsOf(second).includes(id))!;
 
 test('2 件以上のサンプル記事を、URL から開ける', async ({ page }) => {
 	expect(articles.length).toBeGreaterThanOrEqual(2);
@@ -18,7 +20,7 @@ test('2 件以上のサンプル記事を、URL から開ける', async ({ page 
 test('記事の本文は、構成どおりの順序で表示される', async ({ page }) => {
 	for (const article of articles) {
 		await page.goto(`/articles/${article.id}`);
-		await expect(page.locator('article p')).toHaveText(article.nodeIds.map(bodyOf));
+		await expect(page.locator('article p')).toHaveText(nodeIdsOf(article).map(bodyOf));
 	}
 });
 
@@ -75,7 +77,7 @@ test.describe('JavaScript を無効にした場合', () => {
 		for (const article of articles) {
 			await page.goto(`/articles/${article.id}`);
 			await expect(page.getByRole('heading', { level: 1, name: article.title })).toBeVisible();
-			await expect(page.locator('article p')).toHaveText(article.nodeIds.map(bodyOf));
+			await expect(page.locator('article p')).toHaveText(nodeIdsOf(article).map(bodyOf));
 		}
 	});
 });

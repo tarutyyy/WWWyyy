@@ -1,5 +1,23 @@
 [
-	{ "id": "node-1", "body": "情報は、記事より先に存在する。" },
-	{ "id": "node-2", "body": "記事は、スポアを組み合わせた見え方のひとつである。" },
-	{ "id": "node-3", "body": "同じスポアを、複数の記事が共有できる。" }
+	{
+		"id": "node-1",
+		"version": 1,
+		"body": "情報は、記事より先に存在する。",
+		"author": "tarutyyy",
+		"createdAt": "2026-12-18T00:00:00Z"
+	},
+	{
+		"id": "node-2",
+		"version": 1,
+		"body": "記事は、スポアを組み合わせた見え方のひとつである。",
+		"author": "tarutyyy",
+		"createdAt": "2026-12-18T00:00:00Z"
+	},
+	{
+		"id": "node-3",
+		"version": 1,
+		"body": "同じスポアを、複数の記事が共有できる。",
+		"author": "tarutyyy",
+		"createdAt": "2026-12-18T00:00:00Z"
+	}
 ]
