@@ -180,7 +180,13 @@ Cloudflare Workers と D1 が候補です。記事は静的に配信し、カウ
 
 Cloudflare Workers の `workers.dev` のアドレスに、デプロイ済みです(`pnpm run deploy`)。
 方法は [README の「デプロイ」](../README.md#デプロイ) を参照してください。
-独自ドメイン(`www.tarutyyy.boo`)の設定は、未実施です。
+独自ドメイン `www.tarutyyy.boo` でも、同じサイトが公開されています(2026-12-19 に応答を確認)。
+設定は、リポジトリの `cloudflare.config.ts`(`domains: ['www.tarutyyy.boo']`、`workersDev: false`)に書いてあり、
+`pnpm run deploy` で適用されます(2026-12-19 に、ダッシュボードで作った設定がある状態でデプロイして、止まらないことを確認)。
+`workers.dev` のアドレスは、使いません。
+
+ドメインの方針: `tarutyyy.boo`(`www` なし)には、何も設定しません。
+Workers や Tunnel を使うときは、ここからサブドメインを作って設定します。
 
 ## 9. 情報モデル【方針・一部実装】
 

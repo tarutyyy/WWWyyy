@@ -41,7 +41,7 @@ URL の設計は仮のものです。Query が決まってから見直します(
 仮のものとして残している点:
 
 - `/tags/[id]` の URL は仮のもの。Query が決まってから見直す。
-- 重みから大きさへの対応は、4 段階の単純な割り当て。本格的な設計は Step 4 で行う。
+- 重みから大きさへの対応は、4 段階の単純な割り当て。本格的な設計は、今後の Step で行う(時期と内容は未定)。
 - 検索欄は JavaScript が必要。タグクラウドは通常のリンクなので、JavaScript なしでも辿れる。
 - 扉ページは、仕上げるまで `staging` に置く。記事・X・GitHub へのリンクは、いったん外している。
 
@@ -84,12 +84,37 @@ URL の設計は仮のものです。Query が決まってから見直します(
 順番は目安です。
 
 1. ~~Cloudflare Workers へのデプロイ~~ — `workers.dev` には実施済み(`pnpm run deploy`)。
-2. **独自ドメインの設定** — `www.tarutyyy.boo`。`cf` では `cloudflare.config.ts` の `worker.domains` で設定する仕様のようなので、設定方法を確認する。
+2. ~~独自ドメインの設定~~ — `www.tarutyyy.boo` を `cloudflare.config.ts` で設定し、デプロイ済み(下の「独自ドメインの調査結果」)。
+   `tarutyyy.boo` 本体は使わず、サブドメインで運用する。
 3. **アクセスカウンターの検討** — Workers + D1。カウント方法は未定。
 4. **文字遷移エンジンの技術検証** — 下の PoC を順に進める。
 5. **記事の作り方** — 著者が Node・Edge・Arrangement を書く方法と、その支援(未定。Markdown からは生成しない)。
 6. **扉ページと目次** — 扉ページは検索欄とタグクラウドで入る。目次にするかは、Query や URL と一緒に決める(未定)。
 7. **本格的なサイトの構築**
+
+## 独自ドメインの調査結果
+
+`cf` の公式ドキュメント(Programmatic configuration、Custom Domains)で確認した内容です。下の「結果」は、実際にデプロイして確かめた内容です。
+
+- `cloudflare.config.ts` の `worker.domains` に、ドメイン名の文字列の配列を書く。文字列は本番のトラフィック用。
+  設定は、デプロイの時に適用される。
+- `domains` を書くと、`workers.dev` の URL は、既定で無効になる(`workersDev` の既定値が `false` になる)。残したいときは `workersDev: true` を明示する。
+- 前提は、Cloudflare に有効な zone(`tarutyyy.boo`)があること。
+  同じホスト名に、既存の CNAME レコードがあると作れない。
+- 作成すると、そのホスト名の証明書(Advanced Certificate)が、zone に自動で作られる。削除しても、証明書は自動では消えない。
+- Custom Domain はワイルドカードに対応しない。ホスト名が完全に一致した時だけ、Worker が呼ばれる。
+  `tarutyyy.boo`(www なし)を使うなら、別に設定が必要。
+
+**結果(2026-12-19):** 次の `cloudflare.config.ts` をリポジトリに置き、`pnpm run deploy` で本番にデプロイした。
+
+```ts
+worker: { name: 'wwwyyy', compatibilityDate: '2026-12-08', domains: ['www.tarutyyy.boo'], workersDev: false }
+```
+
+- デプロイの出力に `www.tarutyyy.boo (custom domain)` と表示された。
+- デプロイ後も `https://www.tarutyyy.boo` と記事ページは、応答コード 200 のままで、止まらなかった。
+- ダッシュボードで作った設定がある状態でも、問題なく適用できた(重なりの不具合は起きなかった)。
+- `workers.dev` のアドレスは、使わない(`workersDev: false`)。開くと、以前から 404 が返っていた。
 
 ## 文字遷移エンジンの検証計画
 
@@ -117,4 +142,4 @@ SvelteKit のルーティング、先読み、キャッシュと統合する。
 ## 運用上の決めごと
 
 - ブランチは `feature → staging → master`。当面は開発速度を優先し、`staging` を経由しないことがある。
-- `staging` ブランチは、最初のコミットを作った後に作成する。
+- `staging` ブランチは作成済み。
