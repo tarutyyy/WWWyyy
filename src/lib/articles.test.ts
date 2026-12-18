@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { articles, getArticle, readArticle } from './articles';
+import { articles, assertUniqueArticleIds, getArticle, readArticle } from './articles';
 
 describe('articles', () => {
 	test('2 件以上の記事がある', () => {
@@ -15,6 +15,21 @@ describe('articles', () => {
 		for (const { id, coreIds } of articles) {
 			expect(readArticle(id)?.cores.map((core) => core.id)).toEqual(coreIds);
 		}
+	});
+});
+
+describe('assertUniqueArticleIds', () => {
+	test('記事 ID が重複していると例外にする', () => {
+		expect(() =>
+			assertUniqueArticleIds([
+				{ id: 'a', title: '一つ目', coreIds: [] },
+				{ id: 'a', title: '二つ目', coreIds: [] }
+			])
+		).toThrow('a');
+	});
+
+	test('重複がなければ例外にしない', () => {
+		expect(() => assertUniqueArticleIds(articles)).not.toThrow();
 	});
 });
 
