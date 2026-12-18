@@ -68,19 +68,24 @@ src/
 ├── app.css              全体のスタイル(色・書体の変数、リセット)
 ├── app.d.ts             アプリ全体の型定義(現在は空)
 ├── lib/                 共有コード(`#lib` で import できる)
-│   ├── spore.ts                  スポア(情報の最小単位)の型
-│   ├── spore-lookup.ts           ID からスポアを引く関数と、重複 ID の検出
-│   ├── article-composition.ts    記事構成の型(スポアへの順序付き参照)
-│   ├── article-resolver.ts       記事構成を、表示順のスポアの列に解決する
-│   ├── articles.ts               JSON を読み込み、記事を取得する
-│   ├── tag.ts                    タグの型(スポアとは別の実体)
-│   ├── tag-integrity.ts          タグの整合性の検証(ID の重複、存在しないスポアへの参照)
-│   ├── tag-resolver.ts           タグとスポアを相互に引く
-│   ├── tag-weight.ts             タグの重み(結びつくスポアの数)の計算
+│   ├── sprig-node.ts             Node(情報の最小単位)の型。版・著者・日時を持つ
+│   ├── sprig-node-lookup.ts      ID と版から Node を引く関数と、版の検証
+│   ├── version-integrity.ts      版つきの実体に共通の、版の検証と引く処理
+│   ├── combination-edge.ts       Edge(複数の Node を結ぶ関係)の型
+│   ├── combination-edge-integrity.ts  Edge の整合性の検証(空の端点、存在しない Node など)
+│   ├── combination-edge-resolver.ts   Edge と Node を相互に引く、辿る
+│   ├── arrangement.ts            Arrangement の型(骨格の部分グラフ、読み順、図の表示の有無)
+│   ├── arrangement-integrity.ts  Arrangement の整合性の検証(端点の欠け、骨格と読み順のずれ)
+│   ├── arrangement-resolver.ts   Arrangement を、読み順の要素に解決する
+│   ├── articles.ts               JSON を読み込み、記事(Arrangement)を取得する
+│   ├── tag.ts                    タグの型(Node とは別の実体)
+│   ├── tag-integrity.ts          タグの整合性の検証(ID の重複、存在しない Node への参照)
+│   ├── tag-resolver.ts           タグと Node を相互に引く
+│   ├── tag-weight.ts             タグの重み(結びつく Node の数)の計算
 │   ├── tag-search.ts             タグのあいまい検索
 │   ├── tag-explore.ts            関連タグの探索
 │   ├── tags.ts                   JSON を読み込み、タグを取得する
-│   ├── components/               ArticleBody(スポアの列)、TagCloud、SearchBox
+│   ├── components/               ArticleBody(Node と自前の文言の列)、TagCloud、SearchBox
 │   ├── data/                     暫定のサンプルデータ(JSON)
 │   └── assets/favicon.svg
 └── routes/
@@ -180,5 +185,5 @@ Cloudflare Workers の `workers.dev` のアドレスに、デプロイ済みで�
 ## 9. 情報モデル【方針・一部実装】
 
 Node・Edge・Arrangement などの設計は、[model.md](model.md) に記録しています。
-実装済みなのは、スポア(Node の最小形)、タグ、記事構成(Arrangement の最小形)までです。
-Edge、Question、版の管理は、未実装です。
+実装済みなのは、Node(`SprigNode`。版・著者・日時つき)、Edge(`CombinationEdge`)、Arrangement(骨格が部分グラフ)、タグです。
+未実装なのは、繋がりの図の表示、Question、Query、動的な再構成です。
