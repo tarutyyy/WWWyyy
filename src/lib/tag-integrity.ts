@@ -1,15 +1,15 @@
-import type { Spore } from './spore';
-import { findDuplicateIds } from './spore-lookup';
+import type { SprigNode } from './sprig-node';
+import { findDuplicateIds } from './sprig-node-lookup';
 import type { Tag } from './tag';
 
 /**
  * タグの一覧が壊れていないことを確かめる。壊れていれば、見つかった問題をすべて示して例外にする。
  * - タグ ID が重複している(ID からタグを一意に決められない)
- * - 存在しないスポア ID を参照している
+ * - 存在しない Node ID を参照している
  */
 export function assertTagIntegrity(
 	tags: readonly Tag[],
-	lookup: (id: string) => Spore | undefined
+	lookup: (id: string) => SprigNode | undefined
 ): void {
 	const problems: string[] = [];
 
@@ -19,10 +19,10 @@ export function assertTagIntegrity(
 	}
 
 	for (const tag of tags) {
-		const missingIds = tag.sporeIds.filter((sporeId) => lookup(sporeId) === undefined);
+		const missingIds = tag.nodeIds.filter((nodeId) => lookup(nodeId) === undefined);
 		if (missingIds.length > 0) {
 			problems.push(
-				`タグ ${tag.id} が、存在しないスポアを参照しています: ${missingIds.join(', ')}`
+				`タグ ${tag.id} が、存在しない Node を参照しています: ${missingIds.join(', ')}`
 			);
 		}
 	}

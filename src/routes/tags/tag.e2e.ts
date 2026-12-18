@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
-import spores from '../../lib/data/spores.json' with { type: 'json' };
+import nodes from '../../lib/data/sprig-nodes.json' with { type: 'json' };
 import tags from '../../lib/data/tags.json' with { type: 'json' };
 
-const bodyOf = (id: string) => spores.find((spore) => spore.id === id)!.body;
+const bodyOf = (id: string) => nodes.find((node) => node.id === id)!.body;
 const [first, second] = tags;
-// 2 つのタグが共有しているスポア
-const sharedId = first.sporeIds.find((id) => second.sporeIds.includes(id))!;
+// 2 つのタグが共有している Node
+const sharedId = first.nodeIds.find((id) => second.nodeIds.includes(id))!;
 
 test('タグクラウドに、すべてのタグがリンクとして表示される', async ({ page }) => {
 	await page.goto('/');
@@ -13,7 +13,7 @@ test('タグクラウドに、すべてのタグがリンクとして表示さ�
 	await expect(links).toHaveText(tags.map((tag) => tag.name));
 });
 
-test('タグクラウドでは、結びつくスポアの多いタグほど文字が大きい', async ({ page }) => {
+test('タグクラウドでは、結びつく Node の多いタグほど文字が大きい', async ({ page }) => {
 	await page.goto('/');
 	const sizeOf = async (name: string) =>
 		page
@@ -21,13 +21,13 @@ test('タグクラウドでは、結びつくスポアの多いタグほど文�
 			.getByRole('link', { name })
 			.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
 
-	const many = tags.reduce((a, b) => (b.sporeIds.length > a.sporeIds.length ? b : a));
-	const few = tags.reduce((a, b) => (b.sporeIds.length < a.sporeIds.length ? b : a));
-	test.skip(many.sporeIds.length === few.sporeIds.length, '重みに差のあるサンプルが必要');
+	const many = tags.reduce((a, b) => (b.nodeIds.length > a.nodeIds.length ? b : a));
+	const few = tags.reduce((a, b) => (b.nodeIds.length < a.nodeIds.length ? b : a));
+	test.skip(many.nodeIds.length === few.nodeIds.length, '重みに差のあるサンプルが必要');
 	expect(await sizeOf(many.name)).toBeGreaterThan(await sizeOf(few.name));
 });
 
-test('タグクラウドから、タグのページへ移動し、スポアが定義順に表示される', async ({ page }) => {
+test('タグクラウドから、タグのページへ移動し、Node が定義順に表示される', async ({ page }) => {
 	for (const tag of tags) {
 		await page.goto('/');
 		await page
@@ -36,11 +36,11 @@ test('タグクラウドから、タグのページへ移動し、スポアが�
 			.click();
 		await expect(page).toHaveURL(`/tags/${tag.id}`);
 		await expect(page.getByRole('heading', { level: 1, name: tag.name })).toBeVisible();
-		await expect(page.locator('section p')).toHaveText(tag.sporeIds.map(bodyOf));
+		await expect(page.locator('section p')).toHaveText(tag.nodeIds.map(bodyOf));
 	}
 });
 
-test('同じスポアを、複数のタグのページで読める', async ({ page }) => {
+test('同じ Node を、複数のタグのページで読める', async ({ page }) => {
 	for (const tag of [first, second]) {
 		await page.goto(`/tags/${tag.id}`);
 		await expect(page.getByText(bodyOf(sharedId))).toBeVisible();
@@ -117,6 +117,6 @@ test.describe('JavaScript を無効にした場合', () => {
 		await expect(page.getByRole('search')).toHaveCount(0);
 		await page.getByRole('link', { name: first.name }).click();
 		await expect(page).toHaveURL(`/tags/${first.id}`);
-		await expect(page.locator('section p')).toHaveText(first.sporeIds.map(bodyOf));
+		await expect(page.locator('section p')).toHaveText(first.nodeIds.map(bodyOf));
 	});
 });

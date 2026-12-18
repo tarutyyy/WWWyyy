@@ -1,45 +1,45 @@
 import { describe, expect, test } from 'vitest';
-import sampleSpores from './data/spores.json';
+import sampleNodes from './data/sprig-nodes.json';
 import sampleTags from './data/tags.json';
-import { createSporeLookup } from './spore-lookup';
+import { createSprigNodeLookup } from './sprig-node-lookup';
 import type { Tag } from './tag';
 import { assertTagIntegrity } from './tag-integrity';
 
-const lookup = createSporeLookup(sampleSpores);
+const lookup = createSprigNodeLookup(sampleNodes);
 
 describe('assertTagIntegrity', () => {
 	test('正しいタグの一覧では何も起きない', () => {
-		const tags: Tag[] = [{ id: 't1', name: 'a', aliases: [], sporeIds: ['spore-1'] }];
+		const tags: Tag[] = [{ id: 't1', name: 'a', aliases: [], nodeIds: ['node-1'] }];
 		expect(() => assertTagIntegrity(tags, lookup)).not.toThrow();
 	});
 
 	test('タグ ID の重複を検出する', () => {
 		const tags: Tag[] = [
-			{ id: 't1', name: 'a', aliases: [], sporeIds: [] },
-			{ id: 't1', name: 'b', aliases: [], sporeIds: [] }
+			{ id: 't1', name: 'a', aliases: [], nodeIds: [] },
+			{ id: 't1', name: 'b', aliases: [], nodeIds: [] }
 		];
 		expect(() => assertTagIntegrity(tags, lookup)).toThrow('タグの ID が重複しています: t1');
 	});
 
-	test('存在しないスポア ID への参照を、すべて示して検出する', () => {
+	test('存在しない Node ID への参照を、すべて示して検出する', () => {
 		const tags: Tag[] = [
-			{ id: 't1', name: 'a', aliases: [], sporeIds: ['spore-1', 'nope-1', 'nope-2'] }
+			{ id: 't1', name: 'a', aliases: [], nodeIds: ['node-1', 'nope-1', 'nope-2'] }
 		];
 		expect(() => assertTagIntegrity(tags, lookup)).toThrow(
-			'タグ t1 が、存在しないスポアを参照しています: nope-1, nope-2'
+			'タグ t1 が、存在しない Node を参照しています: nope-1, nope-2'
 		);
 	});
 
 	test('重複と欠けた参照が同時にあれば、両方を報告する', () => {
 		const tags: Tag[] = [
-			{ id: 't1', name: 'a', aliases: [], sporeIds: ['nope'] },
-			{ id: 't1', name: 'b', aliases: [], sporeIds: [] }
+			{ id: 't1', name: 'a', aliases: [], nodeIds: ['nope'] },
+			{ id: 't1', name: 'b', aliases: [], nodeIds: [] }
 		];
 		expect(() => assertTagIntegrity(tags, lookup)).toThrow(/重複.*\n.*存在しない/s);
 	});
 
 	test('入力を変更しない', () => {
-		const tags: Tag[] = [{ id: 't1', name: 'a', aliases: ['x'], sporeIds: ['spore-1'] }];
+		const tags: Tag[] = [{ id: 't1', name: 'a', aliases: ['x'], nodeIds: ['node-1'] }];
 		const before = structuredClone(tags);
 		assertTagIntegrity(tags, lookup);
 		expect(tags).toEqual(before);
@@ -55,14 +55,14 @@ describe('サンプルのタグ', () => {
 		expect(() => assertTagIntegrity(sampleTags, lookup)).not.toThrow();
 	});
 
-	test('同一のスポアを複数のタグが参照している', () => {
-		const referencing = sampleTags.filter((tag) => tag.sporeIds.includes('spore-2'));
+	test('同一の Node を複数のタグが参照している', () => {
+		const referencing = sampleTags.filter((tag) => tag.nodeIds.includes('node-2'));
 		expect(referencing.length).toBeGreaterThanOrEqual(2);
 	});
 
-	test('スポアの型にタグの情報が入り込んでいない', () => {
-		for (const spore of sampleSpores) {
-			expect(Object.keys(spore).sort()).toEqual(['body', 'id']);
+	test('Node の型にタグの情報が入り込んでいない', () => {
+		for (const node of sampleNodes) {
+			expect(Object.keys(node).sort()).toEqual(['body', 'id']);
 		}
 	});
 });

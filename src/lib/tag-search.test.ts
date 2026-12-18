@@ -7,7 +7,7 @@ const tag = (id: string, name: string, aliases: string[] = []): Tag => ({
 	id,
 	name,
 	aliases,
-	sporeIds: []
+	nodeIds: []
 });
 
 describe('normalize', () => {

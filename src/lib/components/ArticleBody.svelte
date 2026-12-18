@@ -1,21 +1,21 @@
 <script lang="ts">
-	import type { Spore } from '../spore';
+	import type { SprigNode } from '../sprig-node';
 
 	type Props = {
-		/** 記事構成を解決した、表示順のスポア。 */
-		spores: readonly Spore[];
+		/** 記事構成を解決した、表示順の Node。 */
+		nodes: readonly SprigNode[];
 	};
 
-	let { spores }: Props = $props();
+	let { nodes }: Props = $props();
 </script>
 
 <!--
-	本文は `{spore.body}` でテキストとして出力する(Svelte が HTML をエスケープする)。`{@html}` は使わない。
-	同じスポアが 1 つの記事に複数回現れうるので、キーには ID ではなく位置を使う。
+	本文は `{node.body}` でテキストとして出力する(Svelte が HTML をエスケープする)。`{@html}` は使わない。
+	同じ Node が 1 つの記事に複数回現れうるので、キーには ID ではなく位置を使う。
 -->
 <div class="article-body">
-	{#each spores as spore, index (index)}
-		<p data-spore-id={spore.id}>{spore.body}</p>
+	{#each nodes as node, index (index)}
+		<p data-node-id={node.id}>{node.body}</p>
 	{/each}
 </div>
 

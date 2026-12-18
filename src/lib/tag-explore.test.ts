@@ -2,11 +2,11 @@ import { describe, expect, test } from 'vitest';
 import type { Tag } from './tag';
 import { exploreTags, relatedTags } from './tag-explore';
 
-const tag = (id: string, name: string, sporeIds: string[], aliases: string[] = []): Tag => ({
+const tag = (id: string, name: string, nodeIds: string[], aliases: string[] = []): Tag => ({
 	id,
 	name,
 	aliases,
-	sporeIds
+	nodeIds
 });
 
 const tags = [
@@ -17,7 +17,7 @@ const tags = [
 ];
 
 describe('relatedTags', () => {
-	test('スポアを共有するタグを、共有が多い順に返し、自身と無関係なタグは含まない', () => {
+	test('Node を共有するタグを、共有が多い順に返し、自身と無関係なタグは含まない', () => {
 		expect(relatedTags(tags, 'a').map((t) => t.id)).toEqual(['b', 'c']);
 	});
 

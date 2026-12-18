@@ -3,29 +3,29 @@ import sampleTags from './data/tags.json';
 import type { Tag } from './tag';
 import { calculateTagWeight, calculateTagWeights } from './tag-weight';
 
-const tag = (id: string, sporeIds: string[]): Tag => ({ id, name: id, aliases: [], sporeIds });
+const tag = (id: string, nodeIds: string[]): Tag => ({ id, name: id, aliases: [], nodeIds });
 
 describe('calculateTagWeight', () => {
-	test('結びつくスポアの数が重みになる', () => {
+	test('結びつく Node の数が重みになる', () => {
 		expect(calculateTagWeight(tag('t', ['a', 'b', 'c']))).toBe(3);
 	});
 
-	test('結びつくスポアが多いタグほど、重みが大きい', () => {
+	test('結びつく Node が多いタグほど、重みが大きい', () => {
 		expect(calculateTagWeight(tag('many', ['a', 'b', 'c']))).toBeGreaterThan(
 			calculateTagWeight(tag('few', ['a']))
 		);
 	});
 
-	test('スポアを持たないタグの重みは 0 で、例外にならない', () => {
+	test('Node を持たないタグの重みは 0 で、例外にならない', () => {
 		expect(calculateTagWeight(tag('empty', []))).toBe(0);
 	});
 
-	test('同じスポア ID の重複は 1 つと数える', () => {
+	test('同じ Node ID の重複は 1 つと数える', () => {
 		expect(calculateTagWeight(tag('t', ['a', 'a', 'b']))).toBe(2);
 	});
 
 	test('タグに重要度の属性がなくても計算できる(手書きの重みを持たない)', () => {
-		expect(Object.keys(sampleTags[0]).sort()).toEqual(['aliases', 'id', 'name', 'sporeIds']);
+		expect(Object.keys(sampleTags[0]).sort()).toEqual(['aliases', 'id', 'name', 'nodeIds']);
 		expect(calculateTagWeight(sampleTags[0])).toBe(2);
 	});
 });
