@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { articles, getArticle, readArticle } from './articles';
+import { articles, assertUniqueArticleIds, getArticle, readArticle } from './articles';
 
 describe('articles', () => {
 	test('2 件以上の記事がある', () => {
@@ -18,6 +18,21 @@ describe('articles', () => {
 	});
 });
 
+describe('assertUniqueArticleIds', () => {
+	test('記事 ID が重複していると例外にする', () => {
+		expect(() =>
+			assertUniqueArticleIds([
+				{ id: 'a', title: '一つ目', coreIds: [] },
+				{ id: 'a', title: '二つ目', coreIds: [] }
+			])
+		).toThrow('a');
+	});
+
+	test('重複がなければ例外にしない', () => {
+		expect(() => assertUniqueArticleIds(articles)).not.toThrow();
+	});
+});
+
 describe('getArticle / readArticle', () => {
 	test('存在しない記事 ID には undefined を返す', () => {
 		expect(getArticle('nothing')).toBeUndefined();
@@ -26,6 +41,7 @@ describe('getArticle / readArticle', () => {
 
 	test('記事のタイトルと、構成どおりの本文を返す', () => {
 		const article = readArticle('article-1');
+		expect(article?.id).toBe('article-1');
 		expect(article?.title).toBe('情報と記事');
 		expect(article?.cores.length).toBe(2);
 	});

@@ -1,10 +1,10 @@
 import type { InformationCore } from './information-core';
 
-/** 情報コアの一覧から、複数回出現する ID を重複なく返す。 */
-export function findDuplicateIds(cores: readonly InformationCore[]): string[] {
+/** 一覧のうち、複数回出現する ID を重複なく返す。情報コアにも記事構成にも使える。 */
+export function findDuplicateIds(items: readonly { readonly id: string }[]): string[] {
 	const seen = new Set<string>();
 	const duplicates = new Set<string>();
-	for (const { id } of cores) {
+	for (const { id } of items) {
 		if (seen.has(id)) duplicates.add(id);
 		seen.add(id);
 	}
