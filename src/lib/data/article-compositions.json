@@ -2,11 +2,11 @@
 	{
 		"id": "article-1",
 		"title": "情報と記事",
-		"sporeIds": ["spore-1", "spore-2"]
+		"nodeIds": ["node-1", "node-2"]
 	},
 	{
 		"id": "article-2",
 		"title": "共有される情報",
-		"sporeIds": ["spore-3", "spore-2"]
+		"nodeIds": ["node-3", "node-2"]
 	}
 ]

@@ -1,16 +1,16 @@
 import { describe, expect, test } from 'vitest';
-import sampleSpores from './data/spores.json';
+import sampleNodes from './data/sprig-nodes.json';
 import { readTag, tags } from './tags';
 
 describe('readTag', () => {
-	test('ID・名前・タグに定義された順序のスポアを返す', () => {
+	test('ID・名前・タグに定義された順序の Node を返す', () => {
 		const tag = tags[0];
 		const result = readTag(tag.id);
 		expect(result?.id).toBe(tag.id);
 		expect(result?.name).toBe(tag.name);
-		expect(result?.spores.map((s) => s.id)).toEqual(tag.sporeIds);
-		for (const spore of result?.spores ?? []) {
-			expect(sampleSpores).toContainEqual(spore);
+		expect(result?.nodes.map((s) => s.id)).toEqual(tag.nodeIds);
+		for (const node of result?.nodes ?? []) {
+			expect(sampleNodes).toContainEqual(node);
 		}
 	});
 

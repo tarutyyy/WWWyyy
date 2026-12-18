@@ -3,7 +3,7 @@
 	import type { Tag } from '../tag';
 
 	type Props = {
-		/** タグと、その重み(結びつくスポアの数)。 */
+		/** タグと、その重み(結びつく Node の数)。 */
 		items: readonly { readonly tag: Tag; readonly weight: number }[];
 	};
 

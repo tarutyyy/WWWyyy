@@ -1,28 +1,28 @@
 import { describe, expect, test } from 'vitest';
-import sampleSpores from './data/spores.json';
-import type { Spore } from './spore';
-import { createSporeLookup, findDuplicateIds } from './spore-lookup';
+import sampleNodes from './data/sprig-nodes.json';
+import type { SprigNode } from './sprig-node';
+import { createSprigNodeLookup, findDuplicateIds } from './sprig-node-lookup';
 
-const spores: Spore[] = [
+const nodes: SprigNode[] = [
 	{ id: 'a', body: 'A' },
 	{ id: 'b', body: 'B' }
 ];
 
-describe('createSporeLookup', () => {
-	test('ID を指定すると対応するスポアを取得できる', () => {
-		const lookup = createSporeLookup(spores);
+describe('createSprigNodeLookup', () => {
+	test('ID を指定すると対応する Node を取得できる', () => {
+		const lookup = createSprigNodeLookup(nodes);
 		expect(lookup('a')).toEqual({ id: 'a', body: 'A' });
 		expect(lookup('b')).toEqual({ id: 'b', body: 'B' });
 	});
 
 	test('未知の ID には undefined を返し、例外にしない', () => {
-		const lookup = createSporeLookup(spores);
+		const lookup = createSprigNodeLookup(nodes);
 		expect(lookup('unknown')).toBeUndefined();
 	});
 
 	test('ID が重複していると例外にする', () => {
 		expect(() =>
-			createSporeLookup([
+			createSprigNodeLookup([
 				{ id: 'a', body: 'A' },
 				{ id: 'a', body: 'A2' }
 			])
@@ -44,23 +44,23 @@ describe('findDuplicateIds', () => {
 	});
 
 	test('重複がなければ空配列を返す', () => {
-		expect(findDuplicateIds(spores)).toEqual([]);
+		expect(findDuplicateIds(nodes)).toEqual([]);
 	});
 });
 
 describe('サンプルデータ', () => {
-	test('複数のスポアが定義されている', () => {
-		expect(sampleSpores.length).toBeGreaterThan(1);
+	test('複数の Node が定義されている', () => {
+		expect(sampleNodes.length).toBeGreaterThan(1);
 	});
 
 	test('ID が重複していない', () => {
-		expect(findDuplicateIds(sampleSpores)).toEqual([]);
+		expect(findDuplicateIds(sampleNodes)).toEqual([]);
 	});
 
 	test('ID から取得できる', () => {
-		const lookup = createSporeLookup(sampleSpores);
-		for (const spore of sampleSpores) {
-			expect(lookup(spore.id)).toEqual(spore);
+		const lookup = createSprigNodeLookup(sampleNodes);
+		for (const node of sampleNodes) {
+			expect(lookup(node.id)).toEqual(node);
 		}
 	});
 });

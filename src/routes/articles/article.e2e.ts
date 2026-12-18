@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
 import articles from '../../lib/data/article-compositions.json' with { type: 'json' };
-import spores from '../../lib/data/spores.json' with { type: 'json' };
+import nodes from '../../lib/data/sprig-nodes.json' with { type: 'json' };
 
-const bodyOf = (id: string) => spores.find((spore) => spore.id === id)!.body;
+const bodyOf = (id: string) => nodes.find((node) => node.id === id)!.body;
 const [first, second] = articles;
-// 2 つの記事が共有しているスポア
-const sharedId = first.sporeIds.find((id) => second.sporeIds.includes(id))!;
+// 2 つの記事が共有している Node
+const sharedId = first.nodeIds.find((id) => second.nodeIds.includes(id))!;
 
 test('2 件以上のサンプル記事を、URL から開ける', async ({ page }) => {
 	expect(articles.length).toBeGreaterThanOrEqual(2);
@@ -18,11 +18,11 @@ test('2 件以上のサンプル記事を、URL から開ける', async ({ page 
 test('記事の本文は、構成どおりの順序で表示される', async ({ page }) => {
 	for (const article of articles) {
 		await page.goto(`/articles/${article.id}`);
-		await expect(page.locator('article p')).toHaveText(article.sporeIds.map(bodyOf));
+		await expect(page.locator('article p')).toHaveText(article.nodeIds.map(bodyOf));
 	}
 });
 
-test('同じスポアを含む、異なる記事を閲覧できる', async ({ page }) => {
+test('同じ Node を含む、異なる記事を閲覧できる', async ({ page }) => {
 	await page.goto(`/articles/${first.id}`);
 	await expect(page.getByText(bodyOf(sharedId))).toBeVisible();
 
@@ -75,7 +75,7 @@ test.describe('JavaScript を無効にした場合', () => {
 		for (const article of articles) {
 			await page.goto(`/articles/${article.id}`);
 			await expect(page.getByRole('heading', { level: 1, name: article.title })).toBeVisible();
-			await expect(page.locator('article p')).toHaveText(article.sporeIds.map(bodyOf));
+			await expect(page.locator('article p')).toHaveText(article.nodeIds.map(bodyOf));
 		}
 	});
 });

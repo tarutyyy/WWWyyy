@@ -3,12 +3,12 @@
 		"id": "tag-1",
 		"name": "設計思想",
 		"aliases": ["コンセプト", "考え方"],
-		"sporeIds": ["spore-1", "spore-2"]
+		"nodeIds": ["node-1", "node-2"]
 	},
 	{
 		"id": "tag-2",
 		"name": "スポア",
 		"aliases": ["情報の単位"],
-		"sporeIds": ["spore-1", "spore-2", "spore-3"]
+		"nodeIds": ["node-1", "node-2", "node-3"]
 	}
 ]

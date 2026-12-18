@@ -13,7 +13,7 @@
 <main class="page">
 	<section>
 		<h1>{data.name}</h1>
-		<ArticleBody spores={data.spores} />
+		<ArticleBody nodes={data.nodes} />
 	</section>
 
 	<nav aria-label="戻る">
