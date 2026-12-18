@@ -1,7 +1,8 @@
 # CLAUDE.md — WWWyyy 開発指針
 
 このファイルは Claude Code 向けの指針です。サイトの世界観は `docs/concept.md`、
-技術構成と将来構想は `docs/architecture.md`、今後の計画は `docs/roadmap.md` を読んでください。
+技術構成と将来構想は `docs/architecture.md`、情報モデルの設計(確定・方針・未定を区別して記録)は `docs/model.md`、
+今後の計画は `docs/roadmap.md` を読んでください。`docs/model.md` の「未定」は、確定事項として扱わないでください。
 
 ## 前提
 

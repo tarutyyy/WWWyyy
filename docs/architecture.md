@@ -73,14 +73,22 @@ src/
 │   ├── article-composition.ts    記事構成の型(スポアへの順序付き参照)
 │   ├── article-resolver.ts       記事構成を、表示順のスポアの列に解決する
 │   ├── articles.ts               JSON を読み込み、記事を取得する
-│   ├── components/ArticleBody.svelte   スポアの列を HTML として表示する部品
+│   ├── tag.ts                    タグの型(スポアとは別の実体)
+│   ├── tag-integrity.ts          タグの整合性の検証(ID の重複、存在しないスポアへの参照)
+│   ├── tag-resolver.ts           タグとスポアを相互に引く
+│   ├── tag-weight.ts             タグの重み(結びつくスポアの数)の計算
+│   ├── tag-search.ts             タグのあいまい検索
+│   ├── tag-explore.ts            関連タグの探索
+│   ├── tags.ts                   JSON を読み込み、タグを取得する
+│   ├── components/               ArticleBody(スポアの列)、TagCloud、SearchBox
 │   ├── data/                     暫定のサンプルデータ(JSON)
 │   └── assets/favicon.svg
 └── routes/
     ├── +layout.ts       prerender = true(全ページを静的生成)
     ├── +layout.svelte   全ページ共通の外枠(CSS とファビコンの読み込み)
-    ├── +page.svelte     トップページ(扉ページ。サイト名・罫線・サブタイトル・記事へのリンク・外部リンク)
+    ├── +page.svelte     トップページ(扉ページ。サイト名・罫線・サブタイトル・検索欄・タグクラウド)
     ├── articles/[id]/   記事ページ(URL は仮設計。静的生成)
+    ├── tags/[id]/       タグページ(URL は仮設計。静的生成)
     └── *.e2e.ts         Playwright テスト
 ```
 
@@ -163,8 +171,14 @@ Markdown の変換方法(自前で処理するか、mdsvex などを使うか)�
 Cloudflare Workers と D1 が候補です。記事は静的に配信し、カウンターだけ動的に処理する構成を想定しています。
 カウントの方法は未定です。
 
-## 8. デプロイ【未実施】
+## 8. デプロイ【実施済み(workers.dev)】
 
-現時点で Cloudflare へのデプロイはしていません。
-ビルド時に `.svelte-kit/cloudflare/wrangler.json`(`name` と `compatibility_date` のみ)が生成されます。
-デプロイの方法と設定ファイルの扱いは、デプロイ作業の際に公式ドキュメントを確認して決めます。
+Cloudflare Workers の `workers.dev` のアドレスに、デプロイ済みです(`pnpm run deploy`)。
+方法は [README の「デプロイ」](../README.md#デプロイ) を参照してください。
+独自ドメイン(`www.tarutyyy.boo`)の設定は、未実施です。
+
+## 9. 情報モデル【方針・一部実装】
+
+Node・Edge・Arrangement などの設計は、[model.md](model.md) に記録しています。
+実装済みなのは、スポア(Node の最小形)、タグ、記事構成(Arrangement の最小形)までです。
+Edge、Question、版の管理は、未実装です。

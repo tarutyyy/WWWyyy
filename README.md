@@ -3,7 +3,8 @@
 たるてぃの個人ウェブサイト(https://www.tarutyyy.boo)。
 
 自分のためのインターネット上の空間として、文章を書き、思考を記録し、制作物を置き、
-技術的な実験を行う場所です。世界観と設計思想は [docs/concept.md](docs/concept.md) を参照してください。
+技術的な実験を行う場所です。世界観と設計思想は [docs/concept.md](docs/concept.md)、
+情報モデルの設計(検討中。実装は一部のみ)は [docs/model.md](docs/model.md) を参照してください。
 
 ## 現在の状態
 
