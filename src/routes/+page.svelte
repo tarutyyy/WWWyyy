@@ -1,6 +1,10 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
-	import { articles } from '#lib/articles.ts';
+	import SearchBox from '#lib/components/SearchBox.svelte';
+	import TagCloud from '#lib/components/TagCloud.svelte';
+	import { tags } from '#lib/tags.ts';
+	import { calculateTagWeights } from '#lib/tag-weight.ts';
+
+	const items = calculateTagWeights(tags);
 </script>
 
 <svelte:head>
@@ -14,21 +18,9 @@
 	<div class="below">
 		<p class="subtitle">たるてぃのウェブサイト</p>
 
-		<nav class="articles" aria-label="記事">
-			<ul>
-				{#each articles as article (article.id)}
-					<li><a href={resolve('/articles/[id]', { id: article.id })}>{article.title}</a></li>
-				{/each}
-			</ul>
-		</nav>
+		<div class="search"><SearchBox {tags} /></div>
+		<div class="cloud"><TagCloud {items} /></div>
 	</div>
-
-	<nav aria-label="外部リンク">
-		<ul>
-			<li><a href="https://x.com/tarutyyy">X</a></li>
-			<li><a href="https://github.com/tarutyyy">GitHub</a></li>
-		</ul>
-	</nav>
 </main>
 
 <style>
@@ -62,7 +54,7 @@
 		border-top: 1px solid var(--ink);
 	}
 
-	/* 3 行目。サブタイトルの下に記事への入口を、控えめに置く。 */
+	/* 3 行目。サブタイトルの下に、検索欄とタグクラウドを置く。 */
 	.below {
 		align-self: start;
 		margin-top: 1.75rem;
@@ -75,34 +67,12 @@
 		line-height: 1.8;
 	}
 
-	.articles {
+	.search {
 		margin-top: 2.5rem;
 	}
 
-	/* 外部リンクは紙面の下部に小さく置く */
-	nav:not(.articles) {
-		position: absolute;
-		left: 0;
-		right: 0;
-		bottom: 2.5rem;
-	}
-
-	ul {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: 0.75rem 2.5rem;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	a {
-		color: inherit;
-		font-size: 0.8125rem;
-		letter-spacing: 0.2em;
-		text-decoration: underline;
-		text-decoration-thickness: 1px;
-		text-underline-offset: 0.35em;
+	.cloud {
+		margin-top: 2.5rem;
+		padding-bottom: 3rem;
 	}
 </style>

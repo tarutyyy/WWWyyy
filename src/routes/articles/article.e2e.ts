@@ -7,16 +7,10 @@ const [first, second] = articles;
 // 2 つの記事が共有しているスポア
 const sharedId = first.sporeIds.find((id) => second.sporeIds.includes(id))!;
 
-test('扉ページから、2 件以上のサンプル記事へ移動できる', async ({ page }) => {
-	await page.goto('/');
-
-	const links = page.getByRole('navigation', { name: '記事' }).getByRole('link');
-	await expect(links).toHaveCount(articles.length);
-
+test('2 件以上のサンプル記事を、URL から開ける', async ({ page }) => {
+	expect(articles.length).toBeGreaterThanOrEqual(2);
 	for (const article of articles) {
-		await page.goto('/');
-		await page.getByRole('link', { name: article.title }).click();
-		await expect(page).toHaveURL(`/articles/${article.id}`);
+		await page.goto(`/articles/${article.id}`);
 		await expect(page.getByRole('heading', { level: 1, name: article.title })).toBeVisible();
 	}
 });
@@ -83,11 +77,5 @@ test.describe('JavaScript を無効にした場合', () => {
 			await expect(page.getByRole('heading', { level: 1, name: article.title })).toBeVisible();
 			await expect(page.locator('article p')).toHaveText(article.sporeIds.map(bodyOf));
 		}
-	});
-
-	test('扉ページから記事へのリンクをたどれる', async ({ page }) => {
-		await page.goto('/');
-		await page.getByRole('link', { name: first.title }).click();
-		await expect(page).toHaveURL(`/articles/${first.id}`);
 	});
 });

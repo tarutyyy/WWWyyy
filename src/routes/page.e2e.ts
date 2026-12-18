@@ -1,24 +1,20 @@
 import { expect, test } from '@playwright/test';
 
-test('扉ページには必要な文言とリンクが表示される', async ({ page }) => {
+test('扉ページには見出しとサブタイトルが表示される', async ({ page }) => {
 	await page.goto('/');
 
 	await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
 	await expect(page.getByRole('heading', { level: 1, name: 'WWWyyy' })).toBeVisible();
 	await expect(page.getByText('たるてぃのウェブサイト')).toBeVisible();
-	// 扉ページの文言は、記事への入口が加わっても、見出し・サブタイトル・外部リンクがこの順に並ぶ。
-	await expect(page.locator('main')).toHaveText(
-		/^\s*WWWyyy\s*たるてぃのウェブサイト[\s\S]*X\s*GitHub\s*$/
-	);
+	// 見出し、サブタイトルの順に並ぶ。その後ろに検索欄とタグクラウドが続く。
+	await expect(page.locator('main')).toHaveText(/^\s*WWWyyy\s*たるてぃのウェブサイト/);
+});
 
-	await expect(page.getByRole('link', { name: 'X' })).toHaveAttribute(
-		'href',
-		'https://x.com/tarutyyy'
-	);
-	await expect(page.getByRole('link', { name: 'GitHub' })).toHaveAttribute(
-		'href',
-		'https://github.com/tarutyyy'
-	);
+test('X や GitHub、記事へのリンクは、扉ページに置かない', async ({ page }) => {
+	await page.goto('/');
+	await expect(page.getByRole('link', { name: 'X', exact: true })).toHaveCount(0);
+	await expect(page.getByRole('link', { name: 'GitHub' })).toHaveCount(0);
+	await expect(page.locator('a[href^="/articles/"]')).toHaveCount(0);
 });
 
 test('罫線は画面の縦中央にある', async ({ page }) => {
