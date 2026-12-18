@@ -7,8 +7,10 @@
 
 ## 現在の状態
 
-- 実装済み: 扉ページのみ(サイト名、罫線、サブタイトル、X と GitHub へのリンク)
-- 未実装: 記事、目次、文字遷移エンジン、アクセスカウンターなど(計画は [docs/roadmap.md](docs/roadmap.md))
+- 実装済み: 扉ページ(サイト名、罫線、サブタイトル、記事へのリンク、X と GitHub へのリンク)
+- 実装済み(Step 1 の検証用): スポア(情報の最小単位)と記事構成の型、ID からの取得、記事構成の解決、
+  記事ページ(`/articles/[id]`、静的生成)。データは暫定の JSON で、URL の設計も仮のものです
+- 未実装: 記事同士の関係、動的な再構成、永続化、目次、文字遷移エンジン、アクセスカウンターなど(計画は [docs/roadmap.md](docs/roadmap.md))
 - 公開中: https://wwwyyy.geeken-iniad-3b2.workers.dev(Cloudflare Workers、`workers.dev` のアドレス)
 - 未実施: 独自ドメイン(www.tarutyyy.boo)の設定
 
