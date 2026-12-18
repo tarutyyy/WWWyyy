@@ -1,29 +1,29 @@
 import { render } from 'svelte/server';
 import { describe, expect, test } from 'vitest';
-import type { InformationCore } from '../information-core';
+import type { Spore } from '../spore';
 import ArticleBody from './ArticleBody.svelte';
 
-function renderHtml(cores: InformationCore[]): string {
-	return render(ArticleBody, { props: { cores } }).body;
+function renderHtml(spores: Spore[]): string {
+	return render(ArticleBody, { props: { spores } }).body;
 }
 
 describe('ArticleBody', () => {
-	test('情報コアを、渡された順に段落として描画する', () => {
+	test('スポアを、渡された順に段落として描画する', () => {
 		const html = renderHtml([
 			{ id: 'b', body: '二番目に書く' },
 			{ id: 'a', body: '一番目に書く' }
 		]);
-		expect(html).toMatch(/<p data-core-id="b"[^>]*>二番目に書く<\/p>/);
-		expect(html).toMatch(/<p data-core-id="a"[^>]*>一番目に書く<\/p>/);
+		expect(html).toMatch(/<p data-spore-id="b"[^>]*>二番目に書く<\/p>/);
+		expect(html).toMatch(/<p data-spore-id="a"[^>]*>一番目に書く<\/p>/);
 		expect(html.indexOf('二番目に書く')).toBeLessThan(html.indexOf('一番目に書く'));
 	});
 
-	test('同じ情報コアが複数回あっても、その回数だけ描画する', () => {
+	test('同じスポアが複数回あっても、その回数だけ描画する', () => {
 		const html = renderHtml([
 			{ id: 'a', body: '同じ' },
 			{ id: 'a', body: '同じ' }
 		]);
-		expect(html.match(/<p data-core-id="a"[^>]*>同じ<\/p>/g)).toHaveLength(2);
+		expect(html.match(/<p data-spore-id="a"[^>]*>同じ<\/p>/g)).toHaveLength(2);
 	});
 
 	test('HTML として解釈させず、テキストとして出力する', () => {
@@ -38,7 +38,7 @@ describe('ArticleBody', () => {
 		expect(renderHtml([{ id: 'x', body }])).toContain(`>${body}</p>`);
 	});
 
-	test('情報コアが空なら、段落を出力しない', () => {
+	test('スポアが空なら、段落を出力しない', () => {
 		expect(renderHtml([])).not.toContain('<p');
 	});
 });

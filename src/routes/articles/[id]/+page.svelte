@@ -14,7 +14,7 @@
 <main class="page">
 	<article>
 		<h1>{data.title}</h1>
-		<ArticleBody cores={data.cores} />
+		<ArticleBody spores={data.spores} />
 	</article>
 
 	<nav aria-label="記事の一覧">

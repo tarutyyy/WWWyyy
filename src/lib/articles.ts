@@ -1,9 +1,9 @@
 import type { ArticleComposition } from './article-composition';
 import { resolveArticleComposition } from './article-resolver';
 import articleCompositions from './data/article-compositions.json';
-import informationCores from './data/information-cores.json';
-import type { InformationCore } from './information-core';
-import { createInformationCoreLookup, findDuplicateIds } from './information-core-lookup';
+import sporeData from './data/spores.json';
+import type { Spore } from './spore';
+import { createSporeLookup, findDuplicateIds } from './spore-lookup';
 
 /** 記事 ID が重複していると、ID から記事を一意に決められないので例外にする。 */
 export function assertUniqueArticleIds(list: readonly ArticleComposition[]): void {
@@ -18,22 +18,22 @@ assertUniqueArticleIds(articleCompositions);
 /** 暫定のサンプルデータから作った、記事構成の一覧。 */
 export const articles: readonly ArticleComposition[] = articleCompositions;
 
-const lookupCore = createInformationCoreLookup(informationCores);
+const lookupSpore = createSporeLookup(sporeData);
 
 /** ID から記事構成を引く。存在しなければ `undefined`。 */
 export function getArticle(id: string): ArticleComposition | undefined {
 	return articles.find((article) => article.id === id);
 }
 
-/** 記事の ID から、ID・タイトル・表示順の情報コアを得る。存在しない記事なら `undefined`。 */
+/** 記事の ID から、ID・タイトル・表示順のスポアを得る。存在しない記事なら `undefined`。 */
 export function readArticle(
 	id: string
-): { id: string; title: string; cores: InformationCore[] } | undefined {
+): { id: string; title: string; spores: Spore[] } | undefined {
 	const article = getArticle(id);
 	if (article === undefined) return undefined;
 	return {
 		id: article.id,
 		title: article.title,
-		cores: resolveArticleComposition(article, lookupCore)
+		spores: resolveArticleComposition(article, lookupSpore)
 	};
 }
