@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SearchBox from '#lib/components/SearchBox.svelte';
 	import TagCloud from '#lib/components/TagCloud.svelte';
 	import { tags } from '#lib/tags.ts';
 	import { calculateTagWeights } from '#lib/tag-weight.ts';
@@ -17,6 +18,7 @@
 	<div class="below">
 		<p class="subtitle">たるてぃのウェブサイト</p>
 
+		<div class="search"><SearchBox {tags} /></div>
 		<div class="cloud"><TagCloud {items} /></div>
 	</div>
 </main>
@@ -63,6 +65,10 @@
 		letter-spacing: 0.3em;
 		padding-left: 0.3em;
 		line-height: 1.8;
+	}
+
+	.search {
+		margin-top: 2.5rem;
 	}
 
 	.cloud {
