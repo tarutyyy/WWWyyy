@@ -75,6 +75,24 @@ pnpm run deploy --dry-run      # 送信せずに確認する
 pnpm run deploy                # 実際にデプロイする
 ```
 
+## CI
+
+プルリクエストを作ると、GitHub Actions(`.github/workflows/ci.yml`)が次の品質チェックを自動で実行します。
+どれか 1 つでも失敗すると、CI が失敗します。結果は、プルリクエストの「Checks」で確認できます。
+
+1. 依存関係のインストール(`pnpm-lock.yaml` のとおり。食い違うと失敗)
+2. 型チェック(`pnpm run check`)
+3. lint(`pnpm run lint`)
+4. 単体テスト(`pnpm run test:unit`)
+5. ビルド(`pnpm run build`)
+
+開発環境は `flake.nix` の定義(Node.js、pnpm)を、そのまま使います。
+
+e2e テスト(`pnpm run test:e2e`)は、CI には含めていません。システムの Google Chrome を使う設定のため、
+CI の環境に合わせた設定が別に必要になります。e2e テストは、手元で実行してください。
+
+デプロイと、ブランチの保護設定は、CI の対象外です。
+
 ## ブランチ
 
 `feature → staging → master` の流れを基本とします。ただし当面は開発速度を優先し、
