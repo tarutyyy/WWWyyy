@@ -27,3 +27,44 @@ export function findVersionProblems(
 	}
 	return problems;
 }
+
+/** ID(と版)から実体を引く関数。版を省略すると最新を返し、見つからなければ `undefined`。 */
+export type VersionedLookup<T> = (id: string, version?: number) => T | undefined;
+
+/**
+ * 版つきの実体の一覧から、ID と版で引く関数を作る。
+ * 版に問題があると、どれを返すべきか決められないので、問題をすべて示して例外にする。
+ * 未知の ID や存在しない版には `undefined` を返す(例外にはしない)。
+ */
+export function createVersionedLookup<T extends { readonly id: string; readonly version: number }>(
+	items: readonly T[],
+	label: string
+): VersionedLookup<T> {
+	const problems = findVersionProblems(items, label);
+	if (problems.length > 0) throw new Error(problems.join('\n'));
+	const byId = new Map<string, T[]>();
+	for (const item of items) {
+		const versions = byId.get(item.id);
+		if (versions === undefined) byId.set(item.id, [item]);
+		else versions.push(item);
+	}
+	for (const versions of byId.values()) versions.sort((a, b) => a.version - b.version);
+	return (id, version) => {
+		const versions = byId.get(id);
+		if (versions === undefined) return undefined;
+		if (version === undefined) return versions[versions.length - 1];
+		return versions.find((item) => item.version === version);
+	};
+}
+
+/** 版つきの実体の一覧から、ID ごとの最新の版だけを、一覧の順に返す。入力は変更しない。 */
+export function latestVersions<T extends { readonly id: string; readonly version: number }>(
+	items: readonly T[]
+): T[] {
+	const latest = new Map<string, T>();
+	for (const item of items) {
+		const current = latest.get(item.id);
+		if (current === undefined || item.version > current.version) latest.set(item.id, item);
+	}
+	return [...latest.values()];
+}

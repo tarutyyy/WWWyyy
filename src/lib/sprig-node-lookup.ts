@@ -1,5 +1,9 @@
 import type { SprigNode } from './sprig-node';
-import { findVersionProblems } from './version-integrity';
+import {
+	createVersionedLookup,
+	findVersionProblems,
+	type VersionedLookup
+} from './version-integrity';
 
 /** 一覧のうち、複数回出現する ID を重複なく返す。Node にも記事構成にも使える。 */
 export function findDuplicateIds(items: readonly { readonly id: string }[]): string[] {
@@ -18,7 +22,7 @@ export function findSprigNodeProblems(nodes: readonly SprigNode[]): string[] {
 }
 
 /** ID(と版)から Node を引く関数。版を省略すると最新を返し、見つからなければ `undefined`。 */
-export type SprigNodeLookup = (id: string, version?: number) => SprigNode | undefined;
+export type SprigNodeLookup = VersionedLookup<SprigNode>;
 
 /**
  * ID と版から Node を引く関数を作る。
@@ -26,19 +30,5 @@ export type SprigNodeLookup = (id: string, version?: number) => SprigNode | unde
  * 未知の ID や存在しない版には `undefined` を返す(例外にはしない)。
  */
 export function createSprigNodeLookup(nodes: readonly SprigNode[]): SprigNodeLookup {
-	const problems = findSprigNodeProblems(nodes);
-	if (problems.length > 0) throw new Error(problems.join('\n'));
-	const byId = new Map<string, SprigNode[]>();
-	for (const node of nodes) {
-		const versions = byId.get(node.id);
-		if (versions === undefined) byId.set(node.id, [node]);
-		else versions.push(node);
-	}
-	for (const versions of byId.values()) versions.sort((a, b) => a.version - b.version);
-	return (id, version) => {
-		const versions = byId.get(id);
-		if (versions === undefined) return undefined;
-		if (version === undefined) return versions[versions.length - 1];
-		return versions.find((node) => node.version === version);
-	};
+	return createVersionedLookup(nodes, 'Node');
 }
