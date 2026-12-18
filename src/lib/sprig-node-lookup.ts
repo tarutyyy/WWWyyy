@@ -1,4 +1,5 @@
 import type { SprigNode } from './sprig-node';
+import { findVersionProblems } from './version-integrity';
 
 /** 一覧のうち、複数回出現する ID を重複なく返す。Node にも記事構成にも使える。 */
 export function findDuplicateIds(items: readonly { readonly id: string }[]): string[] {
@@ -11,30 +12,9 @@ export function findDuplicateIds(items: readonly { readonly id: string }[]): str
 	return [...duplicates];
 }
 
-/**
- * Node の一覧の問題を、すべて集めて返す(問題がなければ空配列)。
- * - 同じ ID と版の組が重複している
- * - ある ID の版が、1 から始まる連番になっていない(欠番、0 や負の数、小数)
- */
+/** Node の一覧の問題を、すべて集めて返す(問題がなければ空配列)。版の重複と欠番を検出する。 */
 export function findSprigNodeProblems(nodes: readonly SprigNode[]): string[] {
-	const problems: string[] = [];
-	const versionsById = new Map<string, number[]>();
-	for (const { id, version } of nodes) {
-		const versions = versionsById.get(id);
-		if (versions === undefined) versionsById.set(id, [version]);
-		else versions.push(version);
-	}
-	for (const [id, versions] of versionsById) {
-		const duplicated = versions.filter((v, i) => versions.indexOf(v) !== i);
-		if (duplicated.length > 0) {
-			problems.push(`Node ${id} の版が重複しています: ${[...new Set(duplicated)].join(', ')}`);
-		}
-		const sorted = [...new Set(versions)].sort((a, b) => a - b);
-		if (!sorted.every((v, i) => v === i + 1)) {
-			problems.push(`Node ${id} の版が、1 から始まる連番ではありません: ${sorted.join(', ')}`);
-		}
-	}
-	return problems;
+	return findVersionProblems(nodes, 'Node');
 }
 
 /** ID(と版)から Node を引く関数。版を省略すると最新を返し、見つからなければ `undefined`。 */
