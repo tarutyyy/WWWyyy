@@ -6,6 +6,9 @@
 技術的な実験を行う場所です。世界観と設計思想は [docs/concept.md](docs/concept.md)、
 情報モデルの設計(検討中。実装は一部のみ)は [docs/model.md](docs/model.md) を参照してください。
 
+将来は、わざわざ訪れてくれた読者が、自身の AI Agent と対話しながら、記事の構成を組み替えられるようにすることを構想しています
+(未実装。[docs/roadmap.md](docs/roadmap.md) の「最終的な目標」)。
+
 ## 現在の状態
 
 - 実装済み(Step 1 の検証用): Node(`SprigNode`。情報の最小単位)の型、ID からの取得、記事の解決、
