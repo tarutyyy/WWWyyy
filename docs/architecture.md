@@ -68,13 +68,23 @@ src/
 ├── app.css              全体のスタイル(色・書体の変数、リセット)
 ├── app.d.ts             アプリ全体の型定義(現在は空)
 ├── lib/                 共有コード(`#lib` で import できる)
+│   ├── spore.ts                  スポア(情報の最小単位)の型
+│   ├── spore-lookup.ts           ID からスポアを引く関数と、重複 ID の検出
+│   ├── article-composition.ts    記事構成の型(スポアへの順序付き参照)
+│   ├── article-resolver.ts       記事構成を、表示順のスポアの列に解決する
+│   ├── articles.ts               JSON を読み込み、記事を取得する
+│   ├── components/ArticleBody.svelte   スポアの列を HTML として表示する部品
+│   ├── data/                     暫定のサンプルデータ(JSON)
 │   └── assets/favicon.svg
 └── routes/
     ├── +layout.ts       prerender = true(全ページを静的生成)
     ├── +layout.svelte   全ページ共通の外枠(CSS とファビコンの読み込み)
-    ├── +page.svelte     トップページ(扉ページ。サイト名・罫線・サブタイトル・外部リンク)
-    └── page.e2e.ts      トップページの Playwright テスト
+    ├── +page.svelte     トップページ(扉ページ。サイト名・罫線・サブタイトル・記事へのリンク・外部リンク)
+    ├── articles/[id]/   記事ページ(URL は仮設計。静的生成)
+    └── *.e2e.ts         Playwright テスト
 ```
+
+各ファイルの隣に、単体テスト(`*.test.ts`)を置いています。
 
 ## 4. レイヤー構造【構想】
 
