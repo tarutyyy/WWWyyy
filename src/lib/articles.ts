@@ -25,9 +25,15 @@ export function getArticle(id: string): ArticleComposition | undefined {
 	return articles.find((article) => article.id === id);
 }
 
-/** 記事の ID から、タイトルと表示順の情報コアを得る。存在しない記事なら `undefined`。 */
-export function readArticle(id: string): { title: string; cores: InformationCore[] } | undefined {
+/** 記事の ID から、ID・タイトル・表示順の情報コアを得る。存在しない記事なら `undefined`。 */
+export function readArticle(
+	id: string
+): { id: string; title: string; cores: InformationCore[] } | undefined {
 	const article = getArticle(id);
 	if (article === undefined) return undefined;
-	return { title: article.title, cores: resolveArticleComposition(article, lookupCore) };
+	return {
+		id: article.id,
+		title: article.title,
+		cores: resolveArticleComposition(article, lookupCore)
+	};
 }

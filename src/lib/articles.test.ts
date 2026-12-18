@@ -41,6 +41,7 @@ describe('getArticle / readArticle', () => {
 
 	test('記事のタイトルと、構成どおりの本文を返す', () => {
 		const article = readArticle('article-1');
+		expect(article?.id).toBe('article-1');
 		expect(article?.title).toBe('情報と記事');
 		expect(article?.cores.length).toBe(2);
 	});

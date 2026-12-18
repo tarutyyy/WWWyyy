@@ -41,6 +41,16 @@ test('同じ情報コアを含む、異なる記事を閲覧できる', async ({
 	await expect(page.getByText(bodyOf(sharedId))).toBeVisible();
 });
 
+test('記事の一覧では、今読んでいる記事だけが現在位置として示される', async ({ page }) => {
+	await page.goto(`/articles/${first.id}`);
+	const nav = page.getByRole('navigation', { name: '記事の一覧' });
+	await expect(nav.getByRole('link', { name: first.title })).toHaveAttribute(
+		'aria-current',
+		'page'
+	);
+	await expect(nav.getByRole('link', { name: second.title })).not.toHaveAttribute('aria-current');
+});
+
 test('記事から扉ページへ戻れる', async ({ page }) => {
 	await page.goto(`/articles/${first.id}`);
 	await page.getByRole('link', { name: '扉ページ' }).click();

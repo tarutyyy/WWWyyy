@@ -24,7 +24,7 @@
 				<li>
 					<a
 						href={resolve('/articles/[id]', { id: article.id })}
-						aria-current={article.title === data.title ? 'page' : undefined}
+						aria-current={article.id === data.id ? 'page' : undefined}
 					>
 						{article.title}
 					</a>
