@@ -1,28 +1,28 @@
 import { describe, expect, test } from 'vitest';
-import sampleCores from './data/information-cores.json';
-import type { InformationCore } from './information-core';
-import { createInformationCoreLookup, findDuplicateIds } from './information-core-lookup';
+import sampleSpores from './data/spores.json';
+import type { Spore } from './spore';
+import { createSporeLookup, findDuplicateIds } from './spore-lookup';
 
-const cores: InformationCore[] = [
+const spores: Spore[] = [
 	{ id: 'a', body: 'A' },
 	{ id: 'b', body: 'B' }
 ];
 
-describe('createInformationCoreLookup', () => {
-	test('ID を指定すると対応する情報コアを取得できる', () => {
-		const lookup = createInformationCoreLookup(cores);
+describe('createSporeLookup', () => {
+	test('ID を指定すると対応するスポアを取得できる', () => {
+		const lookup = createSporeLookup(spores);
 		expect(lookup('a')).toEqual({ id: 'a', body: 'A' });
 		expect(lookup('b')).toEqual({ id: 'b', body: 'B' });
 	});
 
 	test('未知の ID には undefined を返し、例外にしない', () => {
-		const lookup = createInformationCoreLookup(cores);
+		const lookup = createSporeLookup(spores);
 		expect(lookup('unknown')).toBeUndefined();
 	});
 
 	test('ID が重複していると例外にする', () => {
 		expect(() =>
-			createInformationCoreLookup([
+			createSporeLookup([
 				{ id: 'a', body: 'A' },
 				{ id: 'a', body: 'A2' }
 			])
@@ -44,23 +44,23 @@ describe('findDuplicateIds', () => {
 	});
 
 	test('重複がなければ空配列を返す', () => {
-		expect(findDuplicateIds(cores)).toEqual([]);
+		expect(findDuplicateIds(spores)).toEqual([]);
 	});
 });
 
 describe('サンプルデータ', () => {
-	test('複数の情報コアが定義されている', () => {
-		expect(sampleCores.length).toBeGreaterThan(1);
+	test('複数のスポアが定義されている', () => {
+		expect(sampleSpores.length).toBeGreaterThan(1);
 	});
 
 	test('ID が重複していない', () => {
-		expect(findDuplicateIds(sampleCores)).toEqual([]);
+		expect(findDuplicateIds(sampleSpores)).toEqual([]);
 	});
 
 	test('ID から取得できる', () => {
-		const lookup = createInformationCoreLookup(sampleCores);
-		for (const core of sampleCores) {
-			expect(lookup(core.id)).toEqual(core);
+		const lookup = createSporeLookup(sampleSpores);
+		for (const spore of sampleSpores) {
+			expect(lookup(spore.id)).toEqual(spore);
 		}
 	});
 });

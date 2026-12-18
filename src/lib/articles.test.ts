@@ -11,9 +11,9 @@ describe('articles', () => {
 		expect(new Set(ids).size).toBe(ids.length);
 	});
 
-	test('すべての記事が、情報コアに解決できる', () => {
-		for (const { id, coreIds } of articles) {
-			expect(readArticle(id)?.cores.map((core) => core.id)).toEqual(coreIds);
+	test('すべての記事が、スポアに解決できる', () => {
+		for (const { id, sporeIds } of articles) {
+			expect(readArticle(id)?.spores.map((spore) => spore.id)).toEqual(sporeIds);
 		}
 	});
 });
@@ -22,8 +22,8 @@ describe('assertUniqueArticleIds', () => {
 	test('記事 ID が重複していると例外にする', () => {
 		expect(() =>
 			assertUniqueArticleIds([
-				{ id: 'a', title: '一つ目', coreIds: [] },
-				{ id: 'a', title: '二つ目', coreIds: [] }
+				{ id: 'a', title: '一つ目', sporeIds: [] },
+				{ id: 'a', title: '二つ目', sporeIds: [] }
 			])
 		).toThrow('a');
 	});
@@ -43,6 +43,6 @@ describe('getArticle / readArticle', () => {
 		const article = readArticle('article-1');
 		expect(article?.id).toBe('article-1');
 		expect(article?.title).toBe('情報と記事');
-		expect(article?.cores.length).toBe(2);
+		expect(article?.spores.length).toBe(2);
 	});
 });

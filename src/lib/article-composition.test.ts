@@ -1,23 +1,23 @@
 import { describe, expect, test } from 'vitest';
 import type { ArticleComposition } from './article-composition';
 import sampleArticles from './data/article-compositions.json';
-import sampleCores from './data/information-cores.json';
-import { createInformationCoreLookup } from './information-core-lookup';
+import sampleSpores from './data/spores.json';
+import { createSporeLookup } from './spore-lookup';
 
-test('記事構成は ID・タイトル・情報コア ID の順序付き参照を持つ', () => {
-	const article: ArticleComposition = { id: 'a', title: 'T', coreIds: ['x', 'y'] };
-	expect(article.coreIds).toEqual(['x', 'y']);
+test('記事構成は ID・タイトル・スポア ID の順序付き参照を持つ', () => {
+	const article: ArticleComposition = { id: 'a', title: 'T', sporeIds: ['x', 'y'] };
+	expect(article.sporeIds).toEqual(['x', 'y']);
 });
 
 // 型の拒否は実行時ではなく `pnpm run check` で検証される。
 test('必須属性を欠いた値や、本文を持つ値は型チェックで拒否される', () => {
-	// @ts-expect-error coreIds がない
-	const noCoreIds: ArticleComposition = { id: 'a', title: 'T' };
+	// @ts-expect-error sporeIds がない
+	const noSporeIds: ArticleComposition = { id: 'a', title: 'T' };
 	// @ts-expect-error title がない
-	const noTitle: ArticleComposition = { id: 'a', coreIds: [] };
+	const noTitle: ArticleComposition = { id: 'a', sporeIds: [] };
 	// @ts-expect-error 記事は本文を複製して持たない
-	const withBody: ArticleComposition = { id: 'a', title: 'T', coreIds: [], body: '本文' };
-	expect([noCoreIds, noTitle, withBody]).toHaveLength(3);
+	const withBody: ArticleComposition = { id: 'a', title: 'T', sporeIds: [], body: '本文' };
+	expect([noSporeIds, noTitle, withBody]).toHaveLength(3);
 });
 
 describe('サンプルの記事構成', () => {
@@ -25,18 +25,18 @@ describe('サンプルの記事構成', () => {
 		expect(sampleArticles.length).toBeGreaterThanOrEqual(2);
 	});
 
-	test('参照する情報コアがすべて存在する', () => {
-		const lookup = createInformationCoreLookup(sampleCores);
+	test('参照するスポアがすべて存在する', () => {
+		const lookup = createSporeLookup(sampleSpores);
 		for (const article of sampleArticles) {
-			for (const coreId of article.coreIds) {
-				expect(lookup(coreId), `${article.id} が参照する ${coreId}`).toBeDefined();
+			for (const sporeId of article.sporeIds) {
+				expect(lookup(sporeId), `${article.id} が参照する ${sporeId}`).toBeDefined();
 			}
 		}
 	});
 
-	test('同一の情報コアを、異なる記事から参照できる', () => {
+	test('同一のスポアを、異なる記事から参照できる', () => {
 		const [first, second] = sampleArticles;
-		const shared = first.coreIds.filter((id) => second.coreIds.includes(id));
+		const shared = first.sporeIds.filter((id) => second.sporeIds.includes(id));
 		expect(shared.length).toBeGreaterThan(0);
 	});
 });
