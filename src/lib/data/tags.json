@@ -9,6 +9,6 @@
 		"id": "tag-2",
 		"name": "スポア",
 		"aliases": ["情報の単位"],
-		"sporeIds": ["spore-2", "spore-3"]
+		"sporeIds": ["spore-1", "spore-2", "spore-3"]
 	}
 ]

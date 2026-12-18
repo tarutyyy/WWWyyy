@@ -64,7 +64,7 @@ describe('createTagsBySpore', () => {
 	test('スポアを結びつけるタグを、与えられた順序で返す', () => {
 		const tagsOf = createTagsBySpore(sampleTags);
 		expect(tagsOf('spore-2').map((t) => t.id)).toEqual(['tag-1', 'tag-2']);
-		expect(tagsOf('spore-1').map((t) => t.id)).toEqual(['tag-1']);
+		expect(tagsOf('spore-3').map((t) => t.id)).toEqual(['tag-2']);
 	});
 
 	test('未知のスポア ID や、どのタグにもないスポアには空配列を返す', () => {
