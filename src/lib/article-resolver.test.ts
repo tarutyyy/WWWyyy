@@ -3,14 +3,11 @@ import type { ArticleComposition } from './article-composition';
 import sampleArticles from './data/article-compositions.json';
 import sampleNodes from './data/sprig-nodes.json';
 import type { SprigNode } from './sprig-node';
+import { makeNode } from './sprig-node.fixture';
 import { createSprigNodeLookup } from './sprig-node-lookup';
 import { MissingSprigNodeError, resolveArticleComposition } from './article-resolver';
 
-const nodes: SprigNode[] = [
-	{ id: 'a', body: 'A' },
-	{ id: 'b', body: 'B' },
-	{ id: 'c', body: 'C' }
-];
+const nodes: SprigNode[] = [makeNode('a', 'A'), makeNode('b', 'B'), makeNode('c', 'C')];
 const lookup = createSprigNodeLookup(nodes);
 
 describe('正常系', () => {
