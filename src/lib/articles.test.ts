@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { articles, assertUniqueArticleIds, getArticle, readArticle } from './articles';
+import { articles, getArticle, readArticle } from './articles';
 
 describe('articles', () => {
 	test('2 件以上の記事がある', () => {
@@ -11,25 +11,23 @@ describe('articles', () => {
 		expect(new Set(ids).size).toBe(ids.length);
 	});
 
-	test('すべての記事が、Node に解決できる', () => {
-		for (const { id, nodeIds } of articles) {
-			expect(readArticle(id)?.nodes.map((node) => node.id)).toEqual(nodeIds);
+	test('すべての記事が、読み順どおりに解決できる', () => {
+		for (const article of articles) {
+			expect(readArticle(article.id)?.items).toHaveLength(article.order.length);
 		}
 	});
-});
 
-describe('assertUniqueArticleIds', () => {
-	test('記事 ID が重複していると例外にする', () => {
-		expect(() =>
-			assertUniqueArticleIds([
-				{ id: 'a', title: '一つ目', nodeIds: [] },
-				{ id: 'a', title: '二つ目', nodeIds: [] }
-			])
-		).toThrow('a');
+	test('同一の Node を、異なる記事から参照できる', () => {
+		const [first, second] = articles.map((article) => article.skeleton.nodes.map((pin) => pin.id));
+		expect(first.some((id) => second.includes(id))).toBe(true);
 	});
 
-	test('重複がなければ例外にしない', () => {
-		expect(() => assertUniqueArticleIds(articles)).not.toThrow();
+	test('Edge を採用している記事がある(骨格に Edge を持てる)', () => {
+		expect(articles.some((article) => article.skeleton.edges.length > 0)).toBe(true);
+	});
+
+	test('繋がりの図は、既定では見せない', () => {
+		expect(articles.every((article) => article.showGraph === false)).toBe(true);
 	});
 });
 
@@ -39,10 +37,10 @@ describe('getArticle / readArticle', () => {
 		expect(readArticle('nothing')).toBeUndefined();
 	});
 
-	test('記事のタイトルと、構成どおりの本文を返す', () => {
+	test('記事のタイトルと、読み順どおりの要素を返す', () => {
 		const article = readArticle('article-1');
 		expect(article?.id).toBe('article-1');
 		expect(article?.title).toBe('情報と記事');
-		expect(article?.nodes.length).toBe(2);
+		expect(article?.items.length).toBe(2);
 	});
 });

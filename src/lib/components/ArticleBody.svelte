@@ -1,21 +1,25 @@
 <script lang="ts">
-	import type { SprigNode } from '../sprig-node';
+	import type { ResolvedItem } from '../arrangement-resolver';
 
 	type Props = {
-		/** 記事構成を解決した、表示順の Node。 */
-		nodes: readonly SprigNode[];
+		/** Arrangement を解決した、読み順の要素(Node と自前の文言)。 */
+		items: readonly ResolvedItem[];
 	};
 
-	let { nodes }: Props = $props();
+	let { items }: Props = $props();
 </script>
 
 <!--
-	本文は `{node.body}` でテキストとして出力する(Svelte が HTML をエスケープする)。`{@html}` は使わない。
+	本文と自前の文言は、テキストとして出力する(Svelte が HTML をエスケープする)。`{@html}` は使わない。
 	同じ Node が 1 つの記事に複数回現れうるので、キーには ID ではなく位置を使う。
 -->
 <div class="article-body">
-	{#each nodes as node, index (index)}
-		<p data-node-id={node.id}>{node.body}</p>
+	{#each items as item, index (index)}
+		{#if item.kind === 'node'}
+			<p data-node-id={item.node.id}>{item.node.body}</p>
+		{:else}
+			<p data-text>{item.text}</p>
+		{/if}
 	{/each}
 </div>
 
