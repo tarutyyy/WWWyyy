@@ -6,6 +6,7 @@
 	},
 	"include": [
 		"src",
+		"mcp",
 		"vite.config.ts",
 		"prettier.config.js",
 		"eslint.config.js",

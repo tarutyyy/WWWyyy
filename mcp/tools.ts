@@ -1,0 +1,41 @@
+import { articles } from '#lib/articles.ts';
+import nodeData from '#lib/data/sprig-nodes.json';
+import { createTagsByNode } from '#lib/tag-resolver.ts';
+import { tags } from '#lib/tags.ts';
+import { latestVersions } from '#lib/version-integrity.ts';
+
+// MCP の道具の中身。サーバー(`server.ts`)から切り離した、読むだけの関数にしてある(データは変更しない)。
+// 試作の `src/lib` と、サンプルデータを、そのまま使う。
+
+const tagsByNode = createTagsByNode(tags);
+
+/** すべての Node の最新の版。結びつくタグの ID と名前つき。データの順。 */
+export function listNodes() {
+	return latestVersions(nodeData).map(({ id, version, body }) => ({
+		id,
+		version,
+		body,
+		tags: tagsByNode(id).map((tag) => ({ id: tag.id, name: tag.name }))
+	}));
+}
+
+/** すべてのタグ。名前、別名、結びつく Node の ID つき。 */
+export function listTags() {
+	return tags.map(({ id, name, aliases, nodeIds }) => ({ id, name, aliases, nodeIds }));
+}
+
+/** すべての記事。読み順に、Node(ID と、記事が固定した版)と、自前の文言を並べる。 */
+export function listArticles() {
+	return articles.map((article) => {
+		const versionById = new Map(article.skeleton.nodes.map((pin) => [pin.id, pin.version]));
+		return {
+			id: article.id,
+			title: article.title,
+			order: article.order.map((item) =>
+				item.kind === 'node'
+					? { kind: 'node' as const, id: item.id, version: versionById.get(item.id) }
+					: { kind: 'text' as const, text: item.text }
+			)
+		};
+	});
+}
