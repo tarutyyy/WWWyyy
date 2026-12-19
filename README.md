@@ -115,7 +115,17 @@ nix develop -c pnpm exec tsx mcp/server.ts
 
 組み替えの道具は、紙面を `n` の文字列(`node-1@1,node-2@1`)で受け渡し、状態を持ちません。結果には、次の道具に渡せる文字列と、
 `/compose` で開ける URL が付きます。URL の先頭は、環境変数 `WWWYYY_SITE_URL`(既定は `http://localhost:5173`)で変えられます。
-書き込みの道具(Node・記事の追加)は、まだありません(計画は [docs/roadmap.md](docs/roadmap.md) の Step 4)。
+
+### 権限と著者モード
+
+道具は、データを変えるかどうかで、2 段階に分かれます(方針は [docs/model.md](docs/model.md) の「13. URL と読者の組み替え」)。
+上の 7 つは、誰でも使える道具です。データを書き換える「著者だけの道具」(Node を作る、繋げる)は、
+環境変数 `WWWYYY_AUTHOR=1` で起動したときだけ、登録されます。指定がなければ、`tools/list` にも現れません。
+著者の道具は、まだありません(Issue #57、#58 で足します。計画は [docs/roadmap.md](docs/roadmap.md) の Step 4)。
+
+```bash
+WWWYYY_AUTHOR=1 nix develop -c pnpm exec tsx mcp/server.ts
+```
 
 ## CI
 
