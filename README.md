@@ -22,8 +22,9 @@
 - 実装済み(Step 3 のモデルの移行): Node の版・著者・日時、Edge(`CombinationEdge`。複数の Node を結ぶ関係)と、
   Node との相互参照、Arrangement(骨格の部分グラフと読み順)。記事は Arrangement で表しています。画面の表示は変わっていません
 - 未実装: 繋がりの図の表示、Question、Query、動的な再構成、永続化、目次、文字遷移エンジン、アクセスカウンターなど(計画は [docs/roadmap.md](docs/roadmap.md))
-- 公開中: https://wwwyyy.geeken-iniad-3b2.workers.dev(Cloudflare Workers、`workers.dev` のアドレス)
-- 未実施: 独自ドメイン(www.tarutyyy.boo)の設定
+- `workers.dev` のアドレスは使いません(`cloudflare.config.ts` で `workersDev: false`)
+- 公開中: https://www.tarutyyy.boo(独自ドメイン。`cloudflare.config.ts` の `domains` で設定しています)。
+  `tarutyyy.boo`(`www` なし)には何も設定しません。Workers や Tunnel を使うときは、サブドメインを作って設定します
 
 ## 技術スタック
 

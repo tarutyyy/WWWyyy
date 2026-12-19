@@ -170,9 +170,10 @@ Transition Engine
 記事は、Markdown から生成しません。記事は、Node と Edge の部分グラフと、読み順(Arrangement)で表します([model.md](model.md))。
 著者が Node や Edge を書く方法(編集の手段や、AI を使った支援)は未定です。
 
-## 7. アクセスカウンター【構想・未定】
+## 7. アクセスカウンター【凍結】
 
-昔の個人ホームページにあったアクセスカウンターを、将来導入したいと考えています。
+昔の個人ホームページにあったアクセスカウンターを、導入したいという考えがありました。
+現在は凍結していて、やるとしても、かなり先です。
 Cloudflare Workers と D1 が候補です。記事は静的に配信し、カウンターだけ動的に処理する構成を想定しています。
 カウントの方法は未定です。
 
@@ -180,7 +181,13 @@ Cloudflare Workers と D1 が候補です。記事は静的に配信し、カウ
 
 Cloudflare Workers の `workers.dev` のアドレスに、デプロイ済みです(`pnpm run deploy`)。
 方法は [README の「デプロイ」](../README.md#デプロイ) を参照してください。
-独自ドメイン(`www.tarutyyy.boo`)の設定は、未実施です。
+独自ドメイン `www.tarutyyy.boo` でも、同じサイトが公開されています(2026-12-19 に応答を確認)。
+設定は、リポジトリの `cloudflare.config.ts`(`domains: ['www.tarutyyy.boo']`、`workersDev: false`)に書いてあり、
+`pnpm run deploy` で適用されます(2026-12-19 に、ダッシュボードで作った設定がある状態でデプロイして、止まらないことを確認)。
+`workers.dev` のアドレスは、使いません。
+
+ドメインの方針: `tarutyyy.boo`(`www` なし)には、何も設定しません。
+Workers や Tunnel を使うときは、ここからサブドメインを作って設定します。
 
 ## 9. 情報モデル【方針・一部実装】
 
