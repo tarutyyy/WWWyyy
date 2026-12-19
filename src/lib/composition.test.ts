@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
+	addNode,
 	compositionQuery,
 	compositionToArrangement,
 	decodeComposition,
@@ -124,5 +125,52 @@ describe('解決', () => {
 			lookup
 		);
 		expect(result).toEqual({ ok: false, missingIds: ['a', 'zzz'] });
+	});
+});
+
+describe('加える', () => {
+	const base = [
+		{ id: 'a', version: 1 },
+		{ id: 'c', version: 1 }
+	];
+
+	test('省略すると、末尾に、最新の版で足す', () => {
+		expect(addNode(base, 'b', lookup)).toEqual({
+			ok: true,
+			pins: [...base, { id: 'b', version: 1 }]
+		});
+		expect(addNode([], 'a', lookup)).toEqual({ ok: true, pins: [{ id: 'a', version: 2 }] });
+	});
+
+	test('after を指定すると、その Node の直後に置く', () => {
+		const result = addNode(base, 'b', lookup, 'a');
+		expect(result.ok && result.pins.map((pin) => pin.id)).toEqual(['a', 'b', 'c']);
+	});
+
+	test('存在しない Node は足さず、理由を返す', () => {
+		expect(addNode(base, 'zzz', lookup)).toEqual({
+			ok: false,
+			message: '存在しない Node です: zzz'
+		});
+	});
+
+	test('すでに紙面にある Node は、足さない', () => {
+		expect(addNode(base, 'a', lookup)).toEqual({
+			ok: false,
+			message: 'すでに紙面にある Node です: a'
+		});
+	});
+
+	test('紙面にない Node の後ろには、置けない', () => {
+		expect(addNode(base, 'b', lookup, 'zzz')).toEqual({
+			ok: false,
+			message: '紙面にない Node の後ろには置けません: zzz'
+		});
+	});
+
+	test('入力を変更しない', () => {
+		const before = structuredClone(base);
+		addNode(base, 'b', lookup, 'a');
+		expect(base).toEqual(before);
 	});
 });

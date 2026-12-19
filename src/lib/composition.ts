@@ -65,6 +65,31 @@ export function excludeNode(pins: Composition, id: string): VersionPin[] {
 	return pins.filter((pin) => pin.id !== id);
 }
 
+/** 紙面に Node を足した結果。足せないときは、例外にせず、理由を返す。 */
+export type AddResult = { ok: true; pins: VersionPin[] } | { ok: false; message: string };
+
+/**
+ * 紙面に、既にある Node の最新の版を足す。`after` の Node の直後に置く。省略すると、末尾に置く。
+ * 存在しない Node、すでに紙面にある Node、紙面にない `after` は、足さずに、理由を返す。
+ */
+export function addNode(
+	pins: Composition,
+	id: string,
+	lookup: SprigNodeLookup,
+	after?: string
+): AddResult {
+	const node = lookup(id);
+	if (node === undefined) return { ok: false, message: `存在しない Node です: ${id}` };
+	if (pins.some((pin) => pin.id === id)) {
+		return { ok: false, message: `すでに紙面にある Node です: ${id}` };
+	}
+	const added = { id, version: node.version };
+	if (after === undefined) return { ok: true, pins: [...pins, added] };
+	const index = pins.findIndex((pin) => pin.id === after);
+	if (index < 0) return { ok: false, message: `紙面にない Node の後ろには置けません: ${after}` };
+	return { ok: true, pins: [...pins.slice(0, index + 1), added, ...pins.slice(index + 1)] };
+}
+
 /** 紙面を、Arrangement として表す。読者の紙面も、著者の記事と同じ型で書ける。 */
 export function compositionToArrangement(pins: Composition): Arrangement {
 	return {
