@@ -1,8 +1,11 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { CombinationEdge } from '#lib/combination-edge.ts';
+import { findCombinationEdgeProblems } from '#lib/combination-edge-integrity.ts';
+import edgeData from '#lib/data/combination-edges.json';
 import nodeData from '#lib/data/sprig-nodes.json';
-import { findSprigNodeProblems } from '#lib/sprig-node-lookup.ts';
+import { createSprigNodeLookup, findSprigNodeProblems } from '#lib/sprig-node-lookup.ts';
 import type { SprigNode } from '#lib/sprig-node.ts';
 import type { Outcome } from './composition-tools.ts';
 
@@ -10,6 +13,7 @@ import type { Outcome } from './composition-tools.ts';
 // 場所は、環境変数 `WWWYYY_TRIAL_DIR`(既定は、リポジトリ直下の `.trial/`。Git の管理外)。
 
 const NODES_FILE = 'sprig-nodes.json';
+const EDGES_FILE = 'combination-edges.json';
 
 export function trialDir(): string {
 	return (
@@ -17,16 +21,31 @@ export function trialDir(): string {
 	);
 }
 
-/** 試作用の Node を読む。ファイルがなければ、空。 */
-export function readTrialNodes(dir: string = trialDir()): SprigNode[] {
+/** 試作用のファイルを読む。ファイルがなければ、空。 */
+function readTrialFile<T>(dir: string, file: string): T[] {
 	let text: string;
 	try {
-		text = readFileSync(join(dir, NODES_FILE), 'utf-8');
+		text = readFileSync(join(dir, file), 'utf-8');
 	} catch (error) {
 		if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
 		throw error;
 	}
-	return JSON.parse(text) as SprigNode[];
+	return JSON.parse(text) as T[];
+}
+
+function writeTrialFile(dir: string, file: string, items: readonly unknown[]): void {
+	mkdirSync(dir, { recursive: true });
+	writeFileSync(join(dir, file), JSON.stringify(items, null, '\t') + '\n');
+}
+
+/** 試作用の Node を読む。ファイルがなければ、空。 */
+export function readTrialNodes(dir: string = trialDir()): SprigNode[] {
+	return readTrialFile<SprigNode>(dir, NODES_FILE);
+}
+
+/** 試作用の Edge を読む。ファイルがなければ、空。 */
+export function readTrialEdges(dir: string = trialDir()): CombinationEdge[] {
+	return readTrialFile<CombinationEdge>(dir, EDGES_FILE);
 }
 
 /** サンプルデータに、試作用の Node を足した一覧。 */
@@ -35,9 +54,9 @@ export function nodesWithTrial(dir: string = trialDir()): SprigNode[] {
 }
 
 /** 既存の ID(`node-数字`)の次の番号で、新しい ID を作る。 */
-function nextNodeId(nodes: readonly SprigNode[]): string {
-	const numbers = nodes.map((node) => /^node-(\d+)$/.exec(node.id)?.[1]).map(Number);
-	return `node-${Math.max(0, ...numbers.filter((n) => !Number.isNaN(n))) + 1}`;
+function nextId(prefix: string, items: readonly { readonly id: string }[]): string {
+	const numbers = items.map((item) => Number(new RegExp(`^${prefix}-(\\d+)$`).exec(item.id)?.[1]));
+	return `${prefix}-${Math.max(0, ...numbers.filter((n) => !Number.isNaN(n))) + 1}`;
 }
 
 /**
@@ -53,7 +72,7 @@ export function createNode(
 	if (text === '') return { ok: false, message: '本文が空です。' };
 	const trial = readTrialNodes(dir);
 	const node: SprigNode = {
-		id: nextNodeId([...nodeData, ...trial]),
+		id: nextId('node', [...nodeData, ...trial]),
 		version: 1,
 		body: text,
 		author,
@@ -63,7 +82,37 @@ export function createNode(
 	};
 	const problems = findSprigNodeProblems([...nodeData, ...trial, node]);
 	if (problems.length > 0) return { ok: false, message: problems.join('\n') };
-	mkdirSync(dir, { recursive: true });
-	writeFileSync(join(dir, NODES_FILE), JSON.stringify([...trial, node], null, '\t') + '\n');
+	writeTrialFile(dir, NODES_FILE, [...trial, node]);
 	return { ok: true, value: { node } };
+}
+
+/**
+ * 新しい Edge(版 1)を、試作用のデータに書く。実データは変更しない。
+ * 結ぶ Node は、サンプルと試作用の、どちらの Node でもよい。書く前に、全体の整合性(存在しない Node の参照など)を検証する。
+ */
+export function createEdge(
+	input: { tail: readonly string[]; head: readonly string[]; predicate: string; reason?: string },
+	options: { dir?: string; author?: string; now?: () => Date } = {}
+): Outcome<{ edge: CombinationEdge }> {
+	const { dir = trialDir(), author = 'tarutyyy', now = () => new Date() } = options;
+	const predicate = input.predicate.trim();
+	if (predicate === '') return { ok: false, message: '述語(predicate)が空です。' };
+	const trial = readTrialEdges(dir);
+	const edge: CombinationEdge = {
+		id: nextId('edge', [...edgeData, ...trial]),
+		version: 1,
+		tail: [...new Set(input.tail)],
+		head: [...new Set(input.head)],
+		predicate,
+		reason: (input.reason ?? '').trim(),
+		author,
+		createdAt: now()
+			.toISOString()
+			.replace(/\.\d{3}Z$/, 'Z')
+	};
+	const lookup = createSprigNodeLookup(nodesWithTrial(dir));
+	const problems = findCombinationEdgeProblems([...edgeData, ...trial, edge], lookup);
+	if (problems.length > 0) return { ok: false, message: problems.join('\n') };
+	writeTrialFile(dir, EDGES_FILE, [...trial, edge]);
+	return { ok: true, value: { edge } };
 }
