@@ -1,3 +1,4 @@
+import type { SprigNode } from '#lib/sprig-node.ts';
 import * as z from 'zod';
 import { add, exclude, getComposition, narrow, siteUrl } from './composition-tools.ts';
 import type { ToolDefinition } from './permissions.ts';
@@ -13,8 +14,8 @@ const compositionArg = z
 		'組み替え中の紙面。前の道具の結果の composition を、そのまま渡す(例: node-1@1,node-2@1)。省略すると、すべての Node の最新の版から始める。'
 	);
 
-/** 誰でも使える道具。 */
-export const readTools: ToolDefinition[] = [
+/** 誰でも使える道具。`getNodes` は、紙面を作る Node の一覧を、呼ばれるたびに返す。 */
+export const createReadTools = (getNodes: () => readonly SprigNode[]): ToolDefinition[] => [
 	{
 		permission: 'anyone',
 		register: (server) => {
@@ -26,7 +27,7 @@ export const readTools: ToolDefinition[] = [
 						'すべての Node(思考の単位)の最新の版を返す。ID・版・本文・結びつくタグを含む。データは変更しない。',
 					annotations: { readOnlyHint: true }
 				},
-				() => reply({ nodes: listNodes() })
+				() => reply({ nodes: listNodes(getNodes()) })
 			);
 		}
 	},
@@ -72,7 +73,7 @@ export const readTools: ToolDefinition[] = [
 					inputSchema: z.object({ n: compositionArg }),
 					annotations: { readOnlyHint: true }
 				},
-				({ n }) => respond(getComposition(n, siteUrl()))
+				({ n }) => respond(getComposition(n, siteUrl(), getNodes()))
 			);
 		}
 	},
@@ -91,7 +92,7 @@ export const readTools: ToolDefinition[] = [
 					}),
 					annotations: { readOnlyHint: true }
 				},
-				({ n, tagId }) => respond(narrow(n, tagId, siteUrl()))
+				({ n, tagId }) => respond(narrow(n, tagId, siteUrl(), getNodes()))
 			);
 		}
 	},
@@ -110,7 +111,7 @@ export const readTools: ToolDefinition[] = [
 					}),
 					annotations: { readOnlyHint: true }
 				},
-				({ n, nodeId }) => respond(exclude(n, nodeId, siteUrl()))
+				({ n, nodeId }) => respond(exclude(n, nodeId, siteUrl(), getNodes()))
 			);
 		}
 	},
@@ -133,7 +134,7 @@ export const readTools: ToolDefinition[] = [
 					}),
 					annotations: { readOnlyHint: true }
 				},
-				({ n, nodeId, after }) => respond(add(n, nodeId, after, siteUrl()))
+				({ n, nodeId, after }) => respond(add(n, nodeId, after, siteUrl(), getNodes()))
 			);
 		}
 	}

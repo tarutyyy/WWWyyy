@@ -1,5 +1,8 @@
 import type { VersionPin } from '#lib/arrangement.ts';
-import { allPins, lookupNode } from '#lib/compose.ts';
+import nodeData from '#lib/data/sprig-nodes.json';
+import { createSprigNodeLookup, type SprigNodeLookup } from '#lib/sprig-node-lookup.ts';
+import type { SprigNode } from '#lib/sprig-node.ts';
+import { latestVersions } from '#lib/version-integrity.ts';
 import {
 	addNode,
 	compositionQuery,
@@ -16,6 +19,7 @@ import { tags } from '#lib/tags.ts';
 // 紙面を読んで、組み替える道具の中身。サーバー(`server.ts`)から切り離した関数にしてある。
 // 状態は持たない。紙面は、`/compose` の URL と同じ書き方の文字列(`node-1@1,node-2@1`)で受け渡す。
 // データは変更しない。
+// 紙面を作る Node の一覧は、省略すると、サンプルデータ。著者モードでは、試作用のデータを足した一覧を渡す。
 
 const lookupTag = createTagLookup(tags);
 
@@ -40,8 +44,17 @@ export function siteUrl(): string {
 const fail = (message: string): { ok: false; message: string } => ({ ok: false, message });
 
 /** `n` を、紙面にする。省略すると、すべての Node の最新の版から始める。 */
-function readComposition(n: string | undefined): Outcome<VersionPin[]> {
-	if (n === undefined) return { ok: true, value: [...allPins] };
+function readComposition(
+	n: string | undefined,
+	nodes: readonly SprigNode[]
+): Outcome<VersionPin[]> {
+	const lookupNode = createSprigNodeLookup(nodes);
+	if (n === undefined) {
+		return {
+			ok: true,
+			value: latestVersions(nodes).map(({ id, version }) => ({ id, version }))
+		};
+	}
 	const decoded = decodeComposition(n);
 	if (decoded.problems.length > 0) return fail(decoded.problems.join('\n'));
 	const resolved = resolveComposition(decoded.pins, lookupNode);
@@ -51,7 +64,11 @@ function readComposition(n: string | undefined): Outcome<VersionPin[]> {
 	return { ok: true, value: decoded.pins };
 }
 
-function present(pins: Composition, baseUrl: string): Outcome<CompositionView> {
+function present(
+	pins: Composition,
+	baseUrl: string,
+	lookupNode: SprigNodeLookup
+): Outcome<CompositionView> {
 	const resolved = resolveComposition(pins, lookupNode);
 	if (!resolved.ok)
 		return fail(`存在しない Node が含まれています: ${resolved.missingIds.join(', ')}`);
@@ -70,36 +87,42 @@ function present(pins: Composition, baseUrl: string): Outcome<CompositionView> {
 }
 
 /** 紙面を読む。`n` を省略すると、すべての Node の最新の版。 */
-export function getComposition(n: string | undefined, baseUrl: string): Outcome<CompositionView> {
-	const read = readComposition(n);
-	return read.ok ? present(read.value, baseUrl) : read;
+export function getComposition(
+	n: string | undefined,
+	baseUrl: string,
+	nodes: readonly SprigNode[] = nodeData
+): Outcome<CompositionView> {
+	const read = readComposition(n, nodes);
+	return read.ok ? present(read.value, baseUrl, createSprigNodeLookup(nodes)) : read;
 }
 
 /** タグで絞る(積)。そのタグが結びつける Node だけが残る。順序は変わらない。 */
 export function narrow(
 	n: string | undefined,
 	tagId: string,
-	baseUrl: string
+	baseUrl: string,
+	nodes: readonly SprigNode[] = nodeData
 ): Outcome<CompositionView> {
-	const read = readComposition(n);
+	const read = readComposition(n, nodes);
 	if (!read.ok) return read;
 	const tag = lookupTag(tagId);
 	if (tag === undefined) return fail(`存在しないタグです: ${tagId}`);
-	return present(narrowByTag(read.value, tag), baseUrl);
+	return present(narrowByTag(read.value, tag), baseUrl, createSprigNodeLookup(nodes));
 }
 
 /** Node を除く。順序は変わらない。紙面にない Node を除こうとすると、失敗にする。 */
 export function exclude(
 	n: string | undefined,
 	nodeId: string,
-	baseUrl: string
+	baseUrl: string,
+	nodes: readonly SprigNode[] = nodeData
 ): Outcome<CompositionView> {
-	const read = readComposition(n);
+	const read = readComposition(n, nodes);
 	if (!read.ok) return read;
 	if (!read.value.some((pin) => pin.id === nodeId)) {
 		return fail(`紙面にない Node は除けません: ${nodeId}`);
 	}
-	return present(excludeNode(read.value, nodeId), baseUrl);
+	return present(excludeNode(read.value, nodeId), baseUrl, createSprigNodeLookup(nodes));
 }
 
 /** 既にある Node の最新の版を足す。`after` の直後に置く。省略すると末尾。 */
@@ -107,10 +130,12 @@ export function add(
 	n: string | undefined,
 	nodeId: string,
 	after: string | undefined,
-	baseUrl: string
+	baseUrl: string,
+	nodes: readonly SprigNode[] = nodeData
 ): Outcome<CompositionView> {
-	const read = readComposition(n);
+	const read = readComposition(n, nodes);
 	if (!read.ok) return read;
+	const lookupNode = createSprigNodeLookup(nodes);
 	const added = addNode(read.value, nodeId, lookupNode, after);
-	return added.ok ? present(added.pins, baseUrl) : fail(added.message);
+	return added.ok ? present(added.pins, baseUrl, lookupNode) : fail(added.message);
 }

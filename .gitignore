@@ -28,3 +28,6 @@ test-results
 
 # Claude Code (local)
 .claude/
+
+# MCP の書き込みの試作用のデータ
+/.trial
