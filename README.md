@@ -88,6 +88,27 @@ pnpm run deploy --dry-run      # 送信せずに確認する
 pnpm run deploy                # 実際にデプロイする
 ```
 
+## MCP サーバー(試作)
+
+手元の AI Agent(Claude Code など)が、Node・タグ・記事を読めるようにする、MCP サーバーです(`mcp/`)。
+**読むだけ**で、データは書き換えません。あなたのパソコンだけで動き、Cloudflare は使いません。
+
+| 道具            | 内容                                                        |
+| --------------- | ----------------------------------------------------------- |
+| `list_nodes`    | すべての Node の最新の版(ID・版・本文・結びつくタグ)        |
+| `list_tags`     | すべてのタグ(ID・名前・別名・結びつく Node の ID)           |
+| `list_articles` | すべての記事(ID・タイトル・読み順。Node の版と、自前の文言) |
+
+リポジトリの `.mcp.json` に接続の設定があります。Claude Code でこのフォルダを開くと、
+このサーバーを使うかどうかを尋ねられるので、許可してください。動作の確認は、次のコマンドで、
+サーバーを直接起動できます(標準入出力で JSON-RPC をやり取りします)。
+
+```bash
+nix develop -c pnpm exec tsx mcp/server.ts
+```
+
+組み替えの道具と、書き込みの道具は、まだありません(計画は [docs/roadmap.md](docs/roadmap.md) の Step 4)。
+
 ## CI
 
 プルリクエストを作ると、GitHub Actions(`.github/workflows/ci.yml`)が次の品質チェックを自動で実行します。

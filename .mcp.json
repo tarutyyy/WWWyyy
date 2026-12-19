@@ -1,0 +1,8 @@
+{
+	"mcpServers": {
+		"wwwyyy": {
+			"command": "nix",
+			"args": ["develop", "-c", "pnpm", "exec", "tsx", "mcp/server.ts"]
+		}
+	}
+}
