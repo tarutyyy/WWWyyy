@@ -121,7 +121,7 @@ nix develop -c pnpm exec tsx mcp/server.ts
 道具は、データを変えるかどうかで、2 段階に分かれます(方針は [docs/model.md](docs/model.md) の「13. URL と読者の組み替え」)。
 上の 7 つは、誰でも使える道具です。データを書き換える「著者だけの道具」(Node を作る、繋げる)は、
 環境変数 `WWWYYY_AUTHOR=1` で起動したときだけ、登録されます。指定がなければ、`tools/list` にも現れません。
-著者の道具は、`create_node`(新しい Node を作る)です。Node を繋げる道具は、Issue #58 で足します。
+著者の道具は、`create_node`(新しい Node を作る)と `create_edge`(既にある Node どうしを結ぶ新しい Edge を作る)です。結べるのは、サンプルと試作用の Node です。存在しない Node は結べません。
 書き込み先は、実データ(`src/lib/data/*.json`)ではなく、試作用のデータ(既定は `.trial/`。Git の管理外。環境変数 `WWWYYY_TRIAL_DIR` で変えられる)です。
 著者モードでは、作った Node が、`list_nodes` と、紙面の道具(`n` を省略した場合)に現れます。著者名は、環境変数 `WWWYYY_AUTHOR_NAME`(既定は `tarutyyy`)です。
 
