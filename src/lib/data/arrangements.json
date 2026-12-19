@@ -30,5 +30,37 @@
 			{ "kind": "node", "id": "node-2" }
 		],
 		"showGraph": false
+	},
+	{
+		"id": "article-3",
+		"title": "歩きながら考える(架空)",
+		"skeleton": {
+			"nodes": [
+				{ "id": "node-4", "version": 1 },
+				{ "id": "node-5", "version": 1 },
+				{ "id": "node-6", "version": 1 },
+				{ "id": "node-7", "version": 1 },
+				{ "id": "node-8", "version": 1 },
+				{ "id": "node-9", "version": 1 },
+				{ "id": "node-10", "version": 1 },
+				{ "id": "node-11", "version": 1 },
+				{ "id": "node-12", "version": 1 },
+				{ "id": "node-13", "version": 1 }
+			],
+			"edges": []
+		},
+		"order": [
+			{ "kind": "node", "id": "node-4" },
+			{ "kind": "node", "id": "node-5" },
+			{ "kind": "node", "id": "node-6" },
+			{ "kind": "node", "id": "node-7" },
+			{ "kind": "node", "id": "node-8" },
+			{ "kind": "node", "id": "node-9" },
+			{ "kind": "node", "id": "node-10" },
+			{ "kind": "node", "id": "node-11" },
+			{ "kind": "node", "id": "node-12" },
+			{ "kind": "node", "id": "node-13" }
+		],
+		"showGraph": false
 	}
 ]

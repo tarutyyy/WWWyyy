@@ -10,5 +10,17 @@
 		"name": "スポア",
 		"aliases": ["情報の単位"],
 		"nodeIds": ["node-1", "node-2", "node-3"]
+	},
+	{
+		"id": "tag-3",
+		"name": "歩くこと",
+		"aliases": ["散歩"],
+		"nodeIds": ["node-4", "node-5", "node-6", "node-7", "node-11", "node-12", "node-13"]
+	},
+	{
+		"id": "tag-4",
+		"name": "書き留めること",
+		"aliases": ["メモ", "記録"],
+		"nodeIds": ["node-8", "node-9", "node-10", "node-11"]
 	}
 ]
