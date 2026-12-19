@@ -1,5 +1,6 @@
 import { articles } from '#lib/articles.ts';
 import nodeData from '#lib/data/sprig-nodes.json';
+import type { SprigNode } from '#lib/sprig-node.ts';
 import { createTagsByNode } from '#lib/tag-resolver.ts';
 import { tags } from '#lib/tags.ts';
 import { latestVersions } from '#lib/version-integrity.ts';
@@ -10,8 +11,8 @@ import { latestVersions } from '#lib/version-integrity.ts';
 const tagsByNode = createTagsByNode(tags);
 
 /** すべての Node の最新の版。結びつくタグの ID と名前つき。データの順。 */
-export function listNodes() {
-	return latestVersions(nodeData).map(({ id, version, body }) => ({
+export function listNodes(nodes: readonly SprigNode[] = nodeData) {
+	return latestVersions(nodes).map(({ id, version, body }) => ({
 		id,
 		version,
 		body,
