@@ -21,6 +21,7 @@
   (記事は URL を直接開けば表示されます)。`master` へはまだ反映していません
 - 実装済み(Step 3 のモデルの移行): Node の版・著者・日時、Edge(`CombinationEdge`。複数の Node を結ぶ関係)と、
   Node との相互参照、Arrangement(骨格の部分グラフと読み順)。記事は Arrangement で表しています。画面の表示は変わっていません
+- 試作(Step 4): `/compose` で、タグで絞る・Node を除くと、URL が結果(Node の ID と版)になり、その URL で同じ紙面に戻れます。URL の書き方は仮のものです。記事を作る機能ではありません
 - 未実装: 繋がりの図の表示、Question、Query、動的な再構成、永続化、目次、文字遷移エンジン、アクセスカウンターなど(計画は [docs/roadmap.md](docs/roadmap.md))
 - 公開中: https://wwwyyy.geeken-iniad-3b2.workers.dev(Cloudflare Workers、`workers.dev` のアドレス)
 - 未実施: 独自ドメイン(www.tarutyyy.boo)の設定

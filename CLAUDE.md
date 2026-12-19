@@ -70,3 +70,4 @@ Node との相互参照、骨格が部分グラフの `Arrangement`。記事は 
 仕上げるまで `staging` に置く(記事・X・GitHub へのリンクは外してある)。
 繋がりの図の表示、Question、Query、動的な再構成、永続化などは未実装(最新の状態は `docs/roadmap.md`)。
 URL の設計(`/articles/[id]`、`/tags/[id]`)は仮のもので、Query が決まってから見直す。
+URL の設計を確かめる試作として、`/compose`(タグで絞る・Node を除く。書き方は仮)がある。記事を作る機能ではない。
