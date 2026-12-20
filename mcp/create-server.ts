@@ -2,8 +2,7 @@ import { McpServer } from '@modelcontextprotocol/server';
 import { authorTools } from './author-tools.ts';
 import { registerTools } from './permissions.ts';
 import { createReadTools } from './read-tools.ts';
-import { nodesWithTrial, readTrialArrangements } from './trial-data.ts';
-import { site } from '#lib/site-data.ts';
+import { currentData } from './data-store.ts';
 
 /**
  * サーバーを作る。`author` が真のときだけ、著者の道具を登録する。
@@ -14,10 +13,10 @@ export function createServer(options: { author: boolean }) {
 		{ name: 'wwwyyy', version: '0.0.1' },
 		{ capabilities: { tools: {} } }
 	);
-	const getNodes = options.author ? () => nodesWithTrial() : () => site.nodes;
-	const getArticles = options.author
-		? () => [...site.arrangements, ...readTrialArrangements()]
-		: undefined;
+	// 本物のデータは、著者の道具が書き換えるので、呼ばれるたびに読み直す。試作用のデータは、著者モードでだけ見える。
+	const data = () => currentData({ includeTrial: options.author });
+	const getNodes = () => data().nodes;
+	const getArticles = () => data().arrangements;
 	registerTools(server, [...createReadTools(getNodes, getArticles), ...authorTools], options);
 	return server;
 }

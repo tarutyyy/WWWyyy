@@ -13,17 +13,17 @@ const lookup = createSprigNodeLookup(sampleNodes);
 describe('findCombinationEdgeProblems', () => {
 	test('正しい Edge の一覧では、問題がない', () => {
 		const edges = [
-			makeEdge('e1', ['node-1'], ['node-2']),
-			makeEdge('e2', ['node-1', 'node-2'], ['node-3'])
+			makeEdge('e1', ['sample-node-1'], ['sample-node-2']),
+			makeEdge('e2', ['sample-node-1', 'sample-node-2'], ['sample-node-3'])
 		];
 		expect(findCombinationEdgeProblems(edges, lookup)).toEqual([]);
 	});
 
 	test('同じ ID と版の重複、版の欠番を検出する', () => {
 		const edges = [
-			makeEdge('e1', ['node-1'], ['node-2']),
-			makeEdge('e1', ['node-1'], ['node-2']),
-			makeEdge('e2', ['node-1'], ['node-2'], 3)
+			makeEdge('e1', ['sample-node-1'], ['sample-node-2']),
+			makeEdge('e1', ['sample-node-1'], ['sample-node-2']),
+			makeEdge('e2', ['sample-node-1'], ['sample-node-2'], 3)
 		];
 		expect(findCombinationEdgeProblems(edges, lookup)).toEqual([
 			'Edge e1 の版が重複しています: 1',
@@ -33,7 +33,7 @@ describe('findCombinationEdgeProblems', () => {
 
 	test('tail または head が空の Edge を検出する', () => {
 		const problems = findCombinationEdgeProblems(
-			[makeEdge('e1', [], ['node-2']), makeEdge('e2', ['node-1'], [])],
+			[makeEdge('e1', [], ['sample-node-2']), makeEdge('e2', ['sample-node-1'], [])],
 			lookup
 		);
 		expect(problems).toEqual(['Edge e1 (版 1): tail が空です', 'Edge e2 (版 1): head が空です']);
@@ -41,14 +41,17 @@ describe('findCombinationEdgeProblems', () => {
 
 	test('存在しない Node への参照を、tail と head の両方から、すべて示す', () => {
 		const problems = findCombinationEdgeProblems(
-			[makeEdge('e1', ['node-1', 'nope-1'], ['nope-2', 'nope-1'])],
+			[makeEdge('e1', ['sample-node-1', 'nope-1'], ['nope-2', 'nope-1'])],
 			lookup
 		);
 		expect(problems).toEqual(['Edge e1 (版 1): 存在しない Node を参照しています: nope-1, nope-2']);
 	});
 
 	test('循環した Edge があっても、問題にしない', () => {
-		const edges = [makeEdge('e1', ['node-1'], ['node-2']), makeEdge('e2', ['node-2'], ['node-1'])];
+		const edges = [
+			makeEdge('e1', ['sample-node-1'], ['sample-node-2']),
+			makeEdge('e2', ['sample-node-2'], ['sample-node-1'])
+		];
 		expect(findCombinationEdgeProblems(edges, lookup)).toEqual([]);
 	});
 
@@ -63,14 +66,14 @@ describe('findCombinationEdgeProblems', () => {
 describe('assertCombinationEdgeIntegrity', () => {
 	test('正しければ何も起きない', () => {
 		expect(() =>
-			assertCombinationEdgeIntegrity([makeEdge('e1', ['node-1'], ['node-2'])], lookup)
+			assertCombinationEdgeIntegrity([makeEdge('e1', ['sample-node-1'], ['sample-node-2'])], lookup)
 		).not.toThrow();
 	});
 
 	test('壊れていれば、問題をすべて示して例外にする', () => {
 		expect(() =>
 			assertCombinationEdgeIntegrity(
-				[makeEdge('e1', [], ['nope']), makeEdge('e1', ['node-1'], ['node-2'])],
+				[makeEdge('e1', [], ['nope']), makeEdge('e1', ['sample-node-1'], ['sample-node-2'])],
 				lookup
 			)
 		).toThrow(/版が重複[\s\S]*tail が空[\s\S]*存在しない Node/);

@@ -1,29 +1,29 @@
 [
 	{
-		"id": "edge-1",
+		"id": "sample-edge-1",
 		"version": 1,
-		"tail": ["node-1"],
-		"head": ["node-2"],
+		"tail": ["sample-node-1"],
+		"head": ["sample-node-2"],
 		"predicate": "考察",
 		"reason": "情報が記事より先にあるので、記事は見え方のひとつになる",
 		"author": "tarutyyy",
 		"createdAt": "2026-12-18T00:00:00Z"
 	},
 	{
-		"id": "edge-2",
+		"id": "sample-edge-2",
 		"version": 1,
-		"tail": ["node-1", "node-2"],
-		"head": ["node-3"],
+		"tail": ["sample-node-1", "sample-node-2"],
+		"head": ["sample-node-3"],
 		"predicate": "帰結",
 		"reason": "二つを合わせると、同じ Node を複数の記事が共有できる",
 		"author": "tarutyyy",
 		"createdAt": "2026-12-18T00:00:00Z"
 	},
 	{
-		"id": "edge-2",
+		"id": "sample-edge-2",
 		"version": 2,
-		"tail": ["node-1", "node-2"],
-		"head": ["node-3"],
+		"tail": ["sample-node-1", "sample-node-2"],
+		"head": ["sample-node-3"],
 		"predicate": "帰結",
 		"reason": "二つを合わせると、同じ Node を複数の記事が共有できると言える",
 		"author": "tarutyyy",

@@ -3,7 +3,8 @@ import type { SprigNode } from '#lib/sprig-node.ts';
 import { createTagsByNode } from '#lib/tag-resolver.ts';
 import { tags } from '#lib/tags.ts';
 import { latestVersions } from '#lib/version-integrity.ts';
-import { content, sample, site } from '#lib/site-data.ts';
+import { sample, site } from '#lib/site-data.ts';
+import { contentStore, readArrangements } from './data-store.ts';
 
 // MCP の道具の中身。サーバー(`server.ts`)から切り離した、読むだけの関数にしてある(データは変更しない)。
 // 試作の `src/lib` と、サイトのデータ(`site-data.ts`)を、そのまま使う。
@@ -61,7 +62,7 @@ export function getArticle(id: string, source: readonly Arrangement[] = site.arr
 
 /** 記事がどこのデータか。本物のデータ(content)、サンプルデータ(sample)、試作用(trial)。 */
 function originOf(id: string): 'content' | 'sample' | 'trial' {
-	if (content.arrangements.some((article) => article.id === id)) return 'content';
+	if (readArrangements(contentStore()).some((article) => article.id === id)) return 'content';
 	if (sample.arrangements.some((article) => article.id === id)) return 'sample';
 	return 'trial';
 }

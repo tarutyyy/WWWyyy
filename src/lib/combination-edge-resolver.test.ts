@@ -41,14 +41,14 @@ describe('createCombinationEdgeLookup', () => {
 
 describe('resolveEdgeNodes', () => {
 	test('tail と head の Node を、定義された順序で返す', () => {
-		const edge = makeEdge('e', ['node-2', 'node-1'], ['node-3']);
+		const edge = makeEdge('e', ['sample-node-2', 'sample-node-1'], ['sample-node-3']);
 		const { tail, head } = resolveEdgeNodes(edge, lookupNode);
-		expect(tail.map((n) => n.id)).toEqual(['node-2', 'node-1']);
-		expect(head.map((n) => n.id)).toEqual(['node-3']);
+		expect(tail.map((n) => n.id)).toEqual(['sample-node-2', 'sample-node-1']);
+		expect(head.map((n) => n.id)).toEqual(['sample-node-3']);
 	});
 
 	test('存在しない Node を、tail と head をまたいで、すべて示して例外にする', () => {
-		const edge = makeEdge('e', ['nope-1', 'node-1'], ['nope-2', 'nope-1']);
+		const edge = makeEdge('e', ['nope-1', 'sample-node-1'], ['nope-2', 'nope-1']);
 		try {
 			resolveEdgeNodes(edge, lookupNode);
 			expect.unreachable();
@@ -59,7 +59,7 @@ describe('resolveEdgeNodes', () => {
 	});
 
 	test('Edge も Node も変更しない', () => {
-		const edge = makeEdge('e', ['node-1'], ['node-2']);
+		const edge = makeEdge('e', ['sample-node-1'], ['sample-node-2']);
 		const snapshot = JSON.stringify([edge, sampleNodes]);
 		resolveEdgeNodes(edge, lookupNode);
 		expect(JSON.stringify([edge, sampleNodes])).toBe(snapshot);
@@ -128,7 +128,10 @@ describe('サンプルデータ', () => {
 		}
 	});
 
-	test('node-1 から、2 つの Node に辿れる', () => {
-		expect(findReachableNodeIds(sampleEdges, 'node-1').sort()).toEqual(['node-2', 'node-3']);
+	test('sample-node-1 から、2 つの Node に辿れる', () => {
+		expect(findReachableNodeIds(sampleEdges, 'sample-node-1').sort()).toEqual([
+			'sample-node-2',
+			'sample-node-3'
+		]);
 	});
 });

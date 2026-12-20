@@ -1,26 +1,34 @@
 [
 	{
-		"id": "tag-1",
+		"id": "sample-tag-1",
 		"name": "設計思想",
 		"aliases": ["コンセプト", "考え方"],
-		"nodeIds": ["node-1", "node-2"]
+		"nodeIds": ["sample-node-1", "sample-node-2"]
 	},
 	{
-		"id": "tag-2",
+		"id": "sample-tag-2",
 		"name": "スポア",
 		"aliases": ["情報の単位"],
-		"nodeIds": ["node-1", "node-2", "node-3"]
+		"nodeIds": ["sample-node-1", "sample-node-2", "sample-node-3"]
 	},
 	{
-		"id": "tag-3",
+		"id": "sample-tag-3",
 		"name": "歩くこと",
 		"aliases": ["散歩"],
-		"nodeIds": ["node-4", "node-5", "node-6", "node-7", "node-11", "node-12", "node-13"]
+		"nodeIds": [
+			"sample-node-4",
+			"sample-node-5",
+			"sample-node-6",
+			"sample-node-7",
+			"sample-node-11",
+			"sample-node-12",
+			"sample-node-13"
+		]
 	},
 	{
-		"id": "tag-4",
+		"id": "sample-tag-4",
 		"name": "書き留めること",
 		"aliases": ["メモ", "記録"],
-		"nodeIds": ["node-8", "node-9", "node-10", "node-11"]
+		"nodeIds": ["sample-node-8", "sample-node-9", "sample-node-10", "sample-node-11"]
 	}
 ]

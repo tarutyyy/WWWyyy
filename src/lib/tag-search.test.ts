@@ -92,7 +92,7 @@ describe('searchTags', () => {
 	});
 
 	test('サンプルのタグを検索できる', () => {
-		expect(searchTags(sampleTags, 'こんせぷと')[0].tag.id).toBe('tag-1');
-		expect(searchTags(sampleTags, '設計思想')[0].tag.id).toBe('tag-1');
+		expect(searchTags(sampleTags, 'こんせぷと')[0].tag.id).toBe('sample-tag-1');
+		expect(searchTags(sampleTags, '設計思想')[0].tag.id).toBe('sample-tag-1');
 	});
 });

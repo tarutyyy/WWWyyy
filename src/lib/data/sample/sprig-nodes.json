@@ -1,90 +1,90 @@
 [
 	{
-		"id": "node-1",
+		"id": "sample-node-1",
 		"version": 1,
 		"body": "情報は、記事より先に存在する。",
 		"author": "tarutyyy",
 		"createdAt": "2026-12-18T00:00:00Z"
 	},
 	{
-		"id": "node-2",
+		"id": "sample-node-2",
 		"version": 1,
 		"body": "記事は、スポアを組み合わせた見え方のひとつである。",
 		"author": "tarutyyy",
 		"createdAt": "2026-12-18T00:00:00Z"
 	},
 	{
-		"id": "node-3",
+		"id": "sample-node-3",
 		"version": 1,
 		"body": "同じスポアを、複数の記事が共有できる。",
 		"author": "tarutyyy",
 		"createdAt": "2026-12-18T00:00:00Z"
 	},
 	{
-		"id": "node-4",
+		"id": "sample-node-4",
 		"version": 1,
 		"body": "歩いていると、机の前では出てこなかった考えが、ふと浮かぶことがある。",
 		"author": "tarutyyy",
 		"createdAt": "2026-12-19T00:00:00Z"
 	},
 	{
-		"id": "node-5",
+		"id": "sample-node-5",
 		"version": 1,
 		"body": "歩く速さは、考える速さにちょうどよい。速すぎると景色に気を取られ、遅すぎると退屈になる。",
 		"author": "tarutyyy",
 		"createdAt": "2026-12-19T00:00:00Z"
 	},
 	{
-		"id": "node-6",
+		"id": "sample-node-6",
 		"version": 1,
 		"body": "目的地を決めずに歩くと、考えも目的を持たずに動き出す。",
 		"author": "tarutyyy",
 		"createdAt": "2026-12-19T00:00:00Z"
 	},
 	{
-		"id": "node-7",
+		"id": "sample-node-7",
 		"version": 1,
 		"body": "同じ道を毎日歩くと、景色に注意を払わなくなり、頭の中の考えだけが残る。",
 		"author": "tarutyyy",
 		"createdAt": "2026-12-19T00:00:00Z"
 	},
 	{
-		"id": "node-8",
+		"id": "sample-node-8",
 		"version": 1,
 		"body": "浮かんだ考えは、立ち止まって書き留めないと、数分で形を失う。",
 		"author": "tarutyyy",
 		"createdAt": "2026-12-19T00:00:00Z"
 	},
 	{
-		"id": "node-9",
+		"id": "sample-node-9",
 		"version": 1,
 		"body": "歩きながら文章を書くのは難しいので、短い言葉だけを残し、帰ってから文章にする。",
 		"author": "tarutyyy",
 		"createdAt": "2026-12-19T00:00:00Z"
 	},
 	{
-		"id": "node-10",
+		"id": "sample-node-10",
 		"version": 1,
 		"body": "帰ってから読み返すと、短い言葉だけでは、何を考えていたのか思い出せないことがある。",
 		"author": "tarutyyy",
 		"createdAt": "2026-12-19T00:00:00Z"
 	},
 	{
-		"id": "node-11",
+		"id": "sample-node-11",
 		"version": 1,
 		"body": "短い言葉の意味を思い出せないときは、それを書いた場所まで、もう一度歩いてみる。",
 		"author": "tarutyyy",
 		"createdAt": "2026-12-19T00:00:00Z"
 	},
 	{
-		"id": "node-12",
+		"id": "sample-node-12",
 		"version": 1,
 		"body": "考えは、頭の中だけにあるのではなく、歩いた道や見た景色とも結びついている。",
 		"author": "tarutyyy",
 		"createdAt": "2026-12-19T00:00:00Z"
 	},
 	{
-		"id": "node-13",
+		"id": "sample-node-13",
 		"version": 1,
 		"body": "歩くことは、考えるための準備ではなく、考えることの一部だと言える。",
 		"author": "tarutyyy",
