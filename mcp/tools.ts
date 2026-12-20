@@ -1,3 +1,4 @@
+import type { Arrangement } from '#lib/arrangement.ts';
 import { articles } from '#lib/articles.ts';
 import nodeData from '#lib/data/sprig-nodes.json';
 import type { SprigNode } from '#lib/sprig-node.ts';
@@ -26,12 +27,13 @@ export function listTags() {
 }
 
 /** すべての記事。読み順に、Node(ID と、記事が固定した版)と、自前の文言を並べる。 */
-export function listArticles() {
-	return articles.map((article) => {
+export function listArticles(source: readonly Arrangement[] = articles) {
+	return source.map((article) => {
 		const versionById = new Map(article.skeleton.nodes.map((pin) => [pin.id, pin.version]));
 		return {
 			id: article.id,
 			title: article.title,
+			subject: article.subject,
 			order: article.order.map((item) =>
 				item.kind === 'node'
 					? { kind: 'node' as const, id: item.id, version: versionById.get(item.id) }

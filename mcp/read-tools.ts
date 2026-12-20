@@ -1,3 +1,4 @@
+import type { Arrangement } from '#lib/arrangement.ts';
 import type { SprigNode } from '#lib/sprig-node.ts';
 import * as z from 'zod';
 import { add, exclude, getComposition, narrow, siteUrl } from './composition-tools.ts';
@@ -15,7 +16,10 @@ const compositionArg = z
 	);
 
 /** 誰でも使える道具。`getNodes` は、紙面を作る Node の一覧を、呼ばれるたびに返す。 */
-export const createReadTools = (getNodes: () => readonly SprigNode[]): ToolDefinition[] => [
+export const createReadTools = (
+	getNodes: () => readonly SprigNode[],
+	getArticles?: () => readonly Arrangement[]
+): ToolDefinition[] => [
 	{
 		permission: 'anyone',
 		register: (server) => {
@@ -54,10 +58,10 @@ export const createReadTools = (getNodes: () => readonly SprigNode[]): ToolDefin
 				{
 					title: '記事の一覧',
 					description:
-						'すべての記事を返す。ID・タイトルと、読み順(Node の ID と記事が固定した版、自前の文言)を含む。データは変更しない。',
+						'すべての記事を返す。ID・タイトル・主題(あれば)と、読み順(Node の ID と記事が固定した版、自前の文言)を含む。データは変更しない。',
 					annotations: { readOnlyHint: true }
 				},
-				() => reply({ articles: listArticles() })
+				() => reply({ articles: listArticles(getArticles?.()) })
 			);
 		}
 	},

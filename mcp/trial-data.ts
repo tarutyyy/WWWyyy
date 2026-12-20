@@ -1,8 +1,12 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { Arrangement, ArrangementItem } from '#lib/arrangement.ts';
+import { findArrangementProblems } from '#lib/arrangement-integrity.ts';
 import type { CombinationEdge } from '#lib/combination-edge.ts';
+import { createCombinationEdgeLookup } from '#lib/combination-edge-resolver.ts';
 import { findCombinationEdgeProblems } from '#lib/combination-edge-integrity.ts';
+import arrangementData from '#lib/data/arrangements.json';
 import edgeData from '#lib/data/combination-edges.json';
 import nodeData from '#lib/data/sprig-nodes.json';
 import { createSprigNodeLookup, findSprigNodeProblems } from '#lib/sprig-node-lookup.ts';
@@ -14,6 +18,7 @@ import type { Outcome } from './composition-tools.ts';
 
 const NODES_FILE = 'sprig-nodes.json';
 const EDGES_FILE = 'combination-edges.json';
+const ARRANGEMENTS_FILE = 'arrangements.json';
 
 export function trialDir(): string {
 	return (
@@ -46,6 +51,11 @@ export function readTrialNodes(dir: string = trialDir()): SprigNode[] {
 /** 試作用の Edge を読む。ファイルがなければ、空。 */
 export function readTrialEdges(dir: string = trialDir()): CombinationEdge[] {
 	return readTrialFile<CombinationEdge>(dir, EDGES_FILE);
+}
+
+/** 試作用の記事(Arrangement)を読む。ファイルがなければ、空。 */
+export function readTrialArrangements(dir: string = trialDir()): Arrangement[] {
+	return readTrialFile<Arrangement>(dir, ARRANGEMENTS_FILE);
 }
 
 /** サンプルデータに、試作用の Node を足した一覧。 */
@@ -115,4 +125,77 @@ export function createEdge(
 	if (problems.length > 0) return { ok: false, message: problems.join('\n') };
 	writeTrialFile(dir, EDGES_FILE, [...trial, edge]);
 	return { ok: true, value: { edge } };
+}
+
+/** 記事に整えるときの、読み順の 1 要素。Node の ID か、自前の文言。 */
+export type ArticleItemInput = { nodeId: string } | { text: string };
+
+/**
+ * 記事(Arrangement)を、試作用のデータに書く。実データは変更しない。
+ * 骨格の Node は、読み順に現れる Node の最新の版を固定して作る。Edge は、指定した ID の最新の版を骨格に入れる
+ * (端点の Node が、読み順になければ失敗する)。書く前に、全体の整合性を検証する。
+ */
+export function createArticle(
+	input: {
+		title: string;
+		items: readonly ArticleItemInput[];
+		subject?: string;
+		edgeIds?: readonly string[];
+		showGraph?: boolean;
+	},
+	options: { dir?: string } = {}
+): Outcome<{ article: Arrangement }> {
+	const { dir = trialDir() } = options;
+	const title = input.title.trim();
+	if (title === '') return { ok: false, message: 'タイトルが空です。' };
+	if (input.items.length === 0) return { ok: false, message: '読み順が空です。' };
+
+	const order: ArrangementItem[] = [];
+	for (const item of input.items) {
+		if ('nodeId' in item) {
+			order.push({ kind: 'node', id: item.nodeId });
+		} else {
+			const text = item.text.trim();
+			if (text === '') return { ok: false, message: '自前の文言が空です。' };
+			order.push({ kind: 'text', text });
+		}
+	}
+
+	const lookupNode = createSprigNodeLookup(nodesWithTrial(dir));
+	const trialEdges = readTrialEdges(dir);
+	const lookupEdge = createCombinationEdgeLookup([...edgeData, ...trialEdges]);
+
+	const nodePins: { id: string; version: number }[] = [];
+	for (const item of order) {
+		if (item.kind !== 'node') continue;
+		const node = lookupNode(item.id);
+		if (node === undefined) return { ok: false, message: `Node ${item.id} は存在しません。` };
+		if (!nodePins.some((pin) => pin.id === node.id)) {
+			nodePins.push({ id: node.id, version: node.version });
+		}
+	}
+	const edgePins: { id: string; version: number }[] = [];
+	for (const edgeId of new Set(input.edgeIds ?? [])) {
+		const edge = lookupEdge(edgeId);
+		if (edge === undefined) return { ok: false, message: `Edge ${edgeId} は存在しません。` };
+		edgePins.push({ id: edge.id, version: edge.version });
+	}
+
+	const trial = readTrialArrangements(dir);
+	const article: Arrangement = {
+		id: nextId('article', [...(arrangementData as Arrangement[]), ...trial]),
+		title,
+		...(input.subject === undefined ? {} : { subject: input.subject }),
+		skeleton: { nodes: nodePins, edges: edgePins },
+		order,
+		showGraph: input.showGraph ?? false
+	};
+	const problems = findArrangementProblems(
+		[...(arrangementData as Arrangement[]), ...trial, article],
+		lookupNode,
+		lookupEdge
+	);
+	if (problems.length > 0) return { ok: false, message: problems.join('\n') };
+	writeTrialFile(dir, ARRANGEMENTS_FILE, [...trial, article]);
+	return { ok: true, value: { article } };
 }

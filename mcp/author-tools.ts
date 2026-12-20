@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { createEdge, createNode } from './trial-data.ts';
+import { createArticle, createEdge, createNode } from './trial-data.ts';
 import type { ToolDefinition } from './permissions.ts';
 import { respond } from './reply.ts';
 
@@ -40,6 +40,44 @@ export const authorTools: ToolDefinition[] = [
 					annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false }
 				},
 				(input) => respond(createEdge(input, { author: process.env.WWWYYY_AUTHOR_NAME }))
+			);
+		}
+	},
+	{
+		permission: 'author',
+		register: (server) => {
+			server.registerTool(
+				'create_article',
+				{
+					title: '記事に整える',
+					description:
+						'Node を読み順に並べ、見出しやつなぎの文言を添えて、記事(Arrangement)として試作用のデータに書く。items は読み順で、{ nodeId } か { text }(自前の文言。見出しとつなぎは区別しない)を並べる。同じ Node は 1 回だけ。骨格の Node は、items に現れる Node の最新の版を固定する。Node を並べて繋げただけのものは記事ではない。公開する前に、文章として整えること。実データは変更しない。',
+					inputSchema: z.object({
+						title: z.string().describe('記事のタイトル。'),
+						items: z
+							.array(
+								z.union([
+									z.object({ nodeId: z.string().describe('読み順に置く Node の ID。') }),
+									z.object({ text: z.string().describe('自前の文言(見出し、つなぎの文)。') })
+								])
+							)
+							.describe('読み順。上から順に読まれる。'),
+						subject: z
+							.string()
+							.optional()
+							.describe('主題の Node の ID。items に現れる Node であること。省略できる。'),
+						edgeIds: z
+							.array(z.string())
+							.optional()
+							.describe(
+								'骨格に採用する Edge の ID。端点の Node がすべて items にあること。省略すると、Edge は採用しない。'
+							),
+						showGraph: z.boolean().optional().describe('繋がりの図を見せるか。既定は見せない。')
+					}),
+					annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false }
+				},
+				({ title, items, subject, edgeIds, showGraph }) =>
+					respond(createArticle({ title, items, subject, edgeIds, showGraph }))
 			);
 		}
 	}

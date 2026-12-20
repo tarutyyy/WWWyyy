@@ -6,13 +6,16 @@ import sampleNodes from '../src/lib/data/sprig-nodes.json';
 import { getComposition } from './composition-tools';
 import sampleEdges from '../src/lib/data/combination-edges.json';
 import {
+	createArticle,
 	createEdge,
 	createNode,
 	nodesWithTrial,
+	readTrialArrangements,
 	readTrialEdges,
 	readTrialNodes
 } from './trial-data';
-import { listNodes } from './tools';
+import { listArticles, listNodes } from './tools';
+import sampleArrangements from '../src/lib/data/arrangements.json';
 
 let dir: string;
 beforeEach(() => {
@@ -129,5 +132,130 @@ describe('createEdge', () => {
 		const before = structuredClone(sampleEdges);
 		createEdge(input, { dir });
 		expect(sampleEdges).toEqual(before);
+	});
+});
+
+describe('createArticle', () => {
+	const lastArticle = sampleArrangements
+		.map((a) => Number(a.id.replace('article-', '')))
+		.reduce((a, b) => Math.max(a, b));
+
+	test('読み順から骨格を作り、最新の版を固定して、試作用のファイルに書く', () => {
+		const outcome = createArticle(
+			{
+				title: '試しの記事',
+				subject: 'node-1',
+				items: [
+					{ text: 'はじめに' },
+					{ nodeId: 'node-1' },
+					{ text: 'つぎに' },
+					{ nodeId: 'node-2' }
+				],
+				edgeIds: ['edge-1']
+			},
+			{ dir }
+		);
+		expect(outcome).toEqual({
+			ok: true,
+			value: {
+				article: {
+					id: `article-${lastArticle + 1}`,
+					title: '試しの記事',
+					subject: 'node-1',
+					skeleton: {
+						nodes: [
+							{ id: 'node-1', version: 1 },
+							{ id: 'node-2', version: 1 }
+						],
+						edges: [{ id: 'edge-1', version: 1 }]
+					},
+					order: [
+						{ kind: 'text', text: 'はじめに' },
+						{ kind: 'node', id: 'node-1' },
+						{ kind: 'text', text: 'つぎに' },
+						{ kind: 'node', id: 'node-2' }
+					],
+					showGraph: false
+				}
+			}
+		});
+		expect(readTrialArrangements(dir)).toHaveLength(1);
+	});
+
+	test('試作用の Node も、記事に載せられる。list_articles にも現れる', () => {
+		const node = createNode('試作の考え', { dir });
+		if (!node.ok) throw new Error(node.message);
+		const outcome = createArticle(
+			{ title: '試作の記事', items: [{ nodeId: node.value.node.id }] },
+			{ dir }
+		);
+		expect(outcome.ok).toBe(true);
+		const listed = listArticles([...sampleArrangements, ...readTrialArrangements(dir)] as never);
+		expect(listed.at(-1)?.title).toBe('試作の記事');
+	});
+
+	test('主題は省略できる', () => {
+		const outcome = createArticle({ title: '主題なし', items: [{ nodeId: 'node-1' }] }, { dir });
+		expect(outcome.ok && 'subject' in outcome.value.article).toBe(false);
+	});
+
+	test.each([
+		['タイトルが空', { title: ' ', items: [{ nodeId: 'node-1' }] }, 'タイトルが空です。'],
+		['読み順が空', { title: 't', items: [] }, '読み順が空です。'],
+		[
+			'自前の文言が空',
+			{ title: 't', items: [{ text: ' ' }, { nodeId: 'node-1' }] },
+			'自前の文言が空です。'
+		],
+		[
+			'存在しない Node',
+			{ title: 't', items: [{ nodeId: 'node-999' }] },
+			'Node node-999 は存在しません。'
+		],
+		[
+			'存在しない Edge',
+			{ title: 't', items: [{ nodeId: 'node-1' }], edgeIds: ['edge-999'] },
+			'Edge edge-999 は存在しません。'
+		]
+	])('%s と、失敗し、何も書かない', (_name, input, message) => {
+		expect(createArticle(input, { dir })).toEqual({ ok: false, message });
+		expect(readTrialArrangements(dir)).toEqual([]);
+	});
+
+	test('同じ Node を 2 回載せると、失敗する', () => {
+		const outcome = createArticle(
+			{ title: 't', items: [{ nodeId: 'node-1' }, { nodeId: 'node-1' }] },
+			{ dir }
+		);
+		expect(outcome.ok).toBe(false);
+		expect(!outcome.ok && outcome.message).toContain('読み順に同じ Node が複数回あります: node-1');
+		expect(readTrialArrangements(dir)).toEqual([]);
+	});
+
+	test('主題が読み順にない Node だと、失敗する', () => {
+		const outcome = createArticle(
+			{ title: 't', subject: 'node-2', items: [{ nodeId: 'node-1' }] },
+			{ dir }
+		);
+		expect(!outcome.ok && outcome.message).toContain('主題 node-2 が、骨格の Node にありません');
+	});
+
+	test('Edge の端点が読み順にないと、失敗する', () => {
+		const outcome = createArticle(
+			{ title: 't', items: [{ nodeId: 'node-1' }], edgeIds: ['edge-1'] },
+			{ dir }
+		);
+		expect(!outcome.ok && outcome.message).toContain('端点が、骨格の Node にありません');
+	});
+
+	test('続けて作ると、ID が増え、実データは変わらない', () => {
+		const before = structuredClone(sampleArrangements);
+		createArticle({ title: '一', items: [{ nodeId: 'node-1' }] }, { dir });
+		createArticle({ title: '二', items: [{ nodeId: 'node-1' }] }, { dir });
+		expect(readTrialArrangements(dir).map((a) => a.id)).toEqual([
+			`article-${lastArticle + 1}`,
+			`article-${lastArticle + 2}`
+		]);
+		expect(sampleArrangements).toEqual(before);
 	});
 });

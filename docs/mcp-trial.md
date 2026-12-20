@@ -24,7 +24,8 @@ JSON-RPC を直接送って、確かめました。
 1. このフォルダを、Claude Code で開く。
 2. `.mcp.json` に、2 つのサーバーがある。使うかどうかを尋ねられたら、許可する。
    - `wwwyyy`: 通常モード(読む道具だけ)。
-   - `wwwyyy-author`: 著者モード(`WWWYYY_AUTHOR=1`。`create_node`、`create_edge` が加わる)。
+   - `wwwyyy-author`: 著者モード(`WWWYYY_AUTHOR=1`。`create_node`、`create_edge`、`create_article` が加わる)。
+     `create_article` は、実装と単体テストまでで、AI Agent との実際の会話では、まだ確かめていない。
 3. 画面を見たいときは、開発サーバーを起動する(`nix develop -c pnpm run dev`)。AI Agent が返す URL(`/compose?n=...`)を、ブラウザで開ける。
 4. 試作用のデータを消したいときは、`.trial/` を削除する。
 

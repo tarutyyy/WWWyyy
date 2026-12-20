@@ -66,9 +66,11 @@ describe('authorTools', () => {
 		registerTools(normal.server, [...readTools, ...authorTools], { author: false });
 		expect(normal.names).not.toContain('create_node');
 		expect(normal.names).not.toContain('create_edge');
+		expect(normal.names).not.toContain('create_article');
 		const author = fakeServer();
 		registerTools(author.server, [...readTools, ...authorTools], { author: true });
 		expect(author.names).toContain('create_node');
 		expect(author.names).toContain('create_edge');
+		expect(author.names).toContain('create_article');
 	});
 });

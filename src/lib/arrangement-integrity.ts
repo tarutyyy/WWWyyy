@@ -52,8 +52,18 @@ function findOneArrangementProblems(
 		problems.push(`骨格に同じ Edge が複数あります: ${duplicateEdges.join(', ')}`);
 	}
 
+	if (arrangement.subject !== undefined && !skeletonNodeIds.has(arrangement.subject)) {
+		problems.push(`主題 ${arrangement.subject} が、骨格の Node にありません`);
+	}
+
 	const orderedNodeIds = new Set<string>();
 	for (const item of arrangement.order) if (item.kind === 'node') orderedNodeIds.add(item.id);
+	const duplicateOrdered = duplicatesOf(
+		arrangement.order.flatMap((item) => (item.kind === 'node' ? [item.id] : []))
+	);
+	if (duplicateOrdered.length > 0) {
+		problems.push(`読み順に同じ Node が複数回あります: ${duplicateOrdered.join(', ')}`);
+	}
 	const notInSkeleton = [...orderedNodeIds].filter((nodeId) => !skeletonNodeIds.has(nodeId));
 	if (notInSkeleton.length > 0) {
 		problems.push(`読み順の Node が、骨格にありません: ${notInSkeleton.join(', ')}`);
@@ -71,6 +81,8 @@ function findOneArrangementProblems(
  * - Arrangement の ID が重複している
  * - 骨格の Node・Edge(と版)が存在しない、骨格に同じ Node や Edge が複数ある
  * - 骨格の Edge の端点が、骨格の Node にない(部分グラフの条件)
+ * - 主題が、骨格の Node にない
+ * - 読み順に、同じ Node が複数回ある
  * - 読み順と骨格の Node が、両方向で一致していない
  * 骨格の Node の間にある Edge を、すべて採用する必要はない。
  */
