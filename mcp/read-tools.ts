@@ -4,7 +4,7 @@ import * as z from 'zod';
 import { add, exclude, getComposition, narrow, siteUrl } from './composition-tools.ts';
 import type { ToolDefinition } from './permissions.ts';
 import { reply, respond } from './reply.ts';
-import { listArticles, listNodes, listTags } from './tools.ts';
+import { getArticle, listArticles, listNodes, listTags } from './tools.ts';
 
 // 誰でも使える道具(権限 `anyone`)。読むか、紙面を組み替えるだけで、データは変更しない。
 
@@ -62,6 +62,27 @@ export const createReadTools = (
 					annotations: { readOnlyHint: true }
 				},
 				() => reply({ articles: listArticles(getArticles?.()) })
+			);
+		}
+	},
+	{
+		permission: 'anyone',
+		register: (server) => {
+			server.registerTool(
+				'get_article',
+				{
+					title: '記事 1 本を読む',
+					description:
+						'記事 1 本の全体を返す。list_articles の内容に加えて、骨格(固定した Node と Edge の ID と版)、図を見せるか、実データの記事(sample)か試作用(trial)かを含む。データは変更しない。',
+					inputSchema: z.object({ id: z.string().describe('記事の ID。') }),
+					annotations: { readOnlyHint: true }
+				},
+				({ id }) => {
+					const article = getArticle(id, getArticles?.());
+					return article === undefined
+						? respond({ ok: false, message: `記事 ${id} は存在しません。` })
+						: reply({ article });
+				}
 			);
 		}
 	},

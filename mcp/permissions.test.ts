@@ -43,7 +43,7 @@ describe('isAuthorMode', () => {
 const readTools = createReadTools(() => []);
 
 describe('readTools', () => {
-	test('すべて、誰でも使える権限で、既存の 7 つが登録される', () => {
+	test('すべて、誰でも使える権限で、既存の 8 つが登録される', () => {
 		expect(readTools.every((t) => t.permission === 'anyone')).toBe(true);
 		const { server, names } = fakeServer();
 		registerTools(server, readTools, { author: false });
@@ -51,6 +51,7 @@ describe('readTools', () => {
 			'list_nodes',
 			'list_tags',
 			'list_articles',
+			'get_article',
 			'get_composition',
 			'narrow',
 			'exclude',

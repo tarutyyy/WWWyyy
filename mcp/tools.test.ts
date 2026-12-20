@@ -2,7 +2,8 @@ import { describe, expect, test } from 'vitest';
 import sampleArticles from '../src/lib/data/arrangements.json';
 import sampleNodes from '../src/lib/data/sprig-nodes.json';
 import sampleTags from '../src/lib/data/tags.json';
-import { listArticles, listNodes, listTags } from './tools';
+import type { Arrangement } from '#lib/arrangement.ts';
+import { getArticle, listArticles, listNodes, listTags } from './tools';
 
 describe('listNodes', () => {
 	test('各 Node の最新の版を、1 つずつ、データの順に返す', () => {
@@ -58,5 +59,22 @@ describe('listArticles', () => {
 				expect(item.version).toBe(pin.version);
 			}
 		}
+	});
+});
+
+describe('getArticle', () => {
+	test('骨格と図の表示を含めて、記事 1 本を返す。実データの記事は origin が sample', () => {
+		const source = sampleArticles[0] as Arrangement;
+		const article = getArticle(source.id)!;
+		expect(article.skeleton).toEqual(source.skeleton);
+		expect(article.showGraph).toBe(source.showGraph);
+		expect(article.origin).toBe('sample');
+		expect(article.order).toEqual(listArticles([source])[0].order);
+	});
+
+	test('渡した記事のうち、実データにない ID は trial。存在しない ID は undefined', () => {
+		const trial = { ...(sampleArticles[0] as Arrangement), id: 'article-trial' };
+		expect(getArticle('article-trial', [trial])!.origin).toBe('trial');
+		expect(getArticle('article-999')).toBeUndefined();
 	});
 });

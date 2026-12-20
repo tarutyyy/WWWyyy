@@ -45,3 +45,24 @@ export function listArticles(
 		};
 	});
 }
+
+/**
+ * 記事 1 本の全体。`listArticles` にない、骨格(固定した Node と Edge の版)、図の表示、
+ * 実データの記事か試作用かを含む。見つからなければ `undefined`。
+ */
+export function getArticle(
+	id: string,
+	source: readonly Arrangement[] = arrangementData as readonly Arrangement[]
+) {
+	const article = source.find((candidate) => candidate.id === id);
+	if (article === undefined) return undefined;
+	const [listed] = listArticles([article]);
+	return {
+		...listed,
+		skeleton: article.skeleton,
+		showGraph: article.showGraph,
+		origin: (arrangementData as readonly Arrangement[]).some((sample) => sample.id === id)
+			? ('sample' as const)
+			: ('trial' as const)
+	};
+}
