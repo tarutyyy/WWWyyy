@@ -130,22 +130,25 @@ export function createEdge(
 /** 記事に整えるときの、読み順の 1 要素。Node の ID か、自前の文言。 */
 export type ArticleItemInput = { nodeId: string } | { text: string };
 
+type ArticleInput = {
+	title: string;
+	items: readonly ArticleItemInput[];
+	subject?: string;
+	edgeIds?: readonly string[];
+	showGraph?: boolean;
+};
+
 /**
- * 記事(Arrangement)を、試作用のデータに書く。実データは変更しない。
- * 骨格の Node は、読み順に現れる Node の最新の版を固定して作る。Edge は、指定した ID の最新の版を骨格に入れる
- * (端点の Node が、読み順になければ失敗する)。書く前に、全体の整合性を検証する。
+ * 入力から記事を組み立て、`others`(この記事を除く、全体の記事)と合わせて整合性を検証する。
+ * 骨格の Node は、読み順に現れる Node の最新の版を固定する。Edge は、指定した ID の最新の版を骨格に入れる
+ * (端点の Node が、読み順になければ失敗する)。
  */
-export function createArticle(
-	input: {
-		title: string;
-		items: readonly ArticleItemInput[];
-		subject?: string;
-		edgeIds?: readonly string[];
-		showGraph?: boolean;
-	},
-	options: { dir?: string } = {}
+function buildArticle(
+	id: string,
+	input: ArticleInput,
+	others: readonly Arrangement[],
+	dir: string
 ): Outcome<{ article: Arrangement }> {
-	const { dir = trialDir() } = options;
 	const title = input.title.trim();
 	if (title === '') return { ok: false, message: 'タイトルが空です。' };
 	if (input.items.length === 0) return { ok: false, message: '読み順が空です。' };
@@ -162,8 +165,7 @@ export function createArticle(
 	}
 
 	const lookupNode = createSprigNodeLookup(nodesWithTrial(dir));
-	const trialEdges = readTrialEdges(dir);
-	const lookupEdge = createCombinationEdgeLookup([...edgeData, ...trialEdges]);
+	const lookupEdge = createCombinationEdgeLookup([...edgeData, ...readTrialEdges(dir)]);
 
 	const nodePins: { id: string; version: number }[] = [];
 	for (const item of order) {
@@ -181,21 +183,76 @@ export function createArticle(
 		edgePins.push({ id: edge.id, version: edge.version });
 	}
 
-	const trial = readTrialArrangements(dir);
 	const article: Arrangement = {
-		id: nextId('article', [...(arrangementData as Arrangement[]), ...trial]),
+		id,
 		title,
 		...(input.subject === undefined ? {} : { subject: input.subject }),
 		skeleton: { nodes: nodePins, edges: edgePins },
 		order,
 		showGraph: input.showGraph ?? false
 	};
-	const problems = findArrangementProblems(
-		[...(arrangementData as Arrangement[]), ...trial, article],
-		lookupNode,
-		lookupEdge
-	);
+	const problems = findArrangementProblems([...others, article], lookupNode, lookupEdge);
 	if (problems.length > 0) return { ok: false, message: problems.join('\n') };
-	writeTrialFile(dir, ARRANGEMENTS_FILE, [...trial, article]);
 	return { ok: true, value: { article } };
+}
+
+/** 記事(Arrangement)を、試作用のデータに書く。実データは変更しない。書く前に、全体の整合性を検証する。 */
+export function createArticle(
+	input: ArticleInput,
+	options: { dir?: string } = {}
+): Outcome<{ article: Arrangement }> {
+	const { dir = trialDir() } = options;
+	const trial = readTrialArrangements(dir);
+	const others = [...(arrangementData as Arrangement[]), ...trial];
+	const built = buildArticle(nextId('article', others), input, others, dir);
+	if (!built.ok) return built;
+	writeTrialFile(dir, ARRANGEMENTS_FILE, [...trial, built.value.article]);
+	return built;
+}
+
+/**
+ * 試作用の記事を、書き直す。指定しなかった項目(タイトル、読み順、主題、採用する Edge、図の表示)は、今のまま残す。
+ * 骨格は、読み順から作り直す(Node と Edge は、そのときの最新の版を固定する)。ID は変わらない。
+ * 実データの記事は書き換えられない。書き直す前の版は残さない(記事の版管理は未定)。
+ */
+export function updateArticle(
+	id: string,
+	changes: Partial<ArticleInput>,
+	options: { dir?: string } = {}
+): Outcome<{ article: Arrangement }> {
+	const { dir = trialDir() } = options;
+	const trial = readTrialArrangements(dir);
+	const current = trial.find((article) => article.id === id);
+	if (current === undefined) {
+		const isSample = (arrangementData as Arrangement[]).some((article) => article.id === id);
+		return {
+			ok: false,
+			message: isSample
+				? `記事 ${id} は実データの記事で、書き直せません。`
+				: `試作用の記事 ${id} は存在しません。`
+		};
+	}
+	const input: ArticleInput = {
+		title: changes.title ?? current.title,
+		items:
+			changes.items ??
+			current.order.map((item) =>
+				item.kind === 'node' ? { nodeId: item.id } : { text: item.text }
+			),
+		subject: changes.subject ?? current.subject,
+		edgeIds: changes.edgeIds ?? current.skeleton.edges.map((pin) => pin.id),
+		showGraph: changes.showGraph ?? current.showGraph
+	};
+	const others = [
+		...(arrangementData as Arrangement[]),
+		...trial.filter((article) => article.id !== id)
+	];
+	const built = buildArticle(id, input, others, dir);
+	if (!built.ok) return built;
+	writeTrialFile(
+		dir,
+		ARRANGEMENTS_FILE,
+		trial.map((article) => (article.id === id ? built.value.article : article))
+	);
+	return built;
 }

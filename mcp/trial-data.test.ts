@@ -12,7 +12,8 @@ import {
 	nodesWithTrial,
 	readTrialArrangements,
 	readTrialEdges,
-	readTrialNodes
+	readTrialNodes,
+	updateArticle
 } from './trial-data';
 import { listArticles, listNodes } from './tools';
 import sampleArrangements from '../src/lib/data/arrangements.json';
@@ -257,5 +258,75 @@ describe('createArticle', () => {
 			`article-${lastArticle + 2}`
 		]);
 		expect(sampleArrangements).toEqual(before);
+	});
+});
+
+describe('updateArticle', () => {
+	const make = () => {
+		const outcome = createArticle(
+			{
+				title: '初稿',
+				subject: 'node-1',
+				items: [{ text: 'はじめに' }, { nodeId: 'node-1' }, { nodeId: 'node-2' }],
+				edgeIds: ['edge-1']
+			},
+			{ dir }
+		);
+		if (!outcome.ok) throw new Error(outcome.message);
+		return outcome.value.article;
+	};
+
+	test('指定した項目だけを変え、ほかは今のまま残す。ID は変わらない', () => {
+		const before = make();
+		const outcome = updateArticle(
+			before.id,
+			{ items: [{ text: '推敲した、はじめに' }, { nodeId: 'node-1' }, { nodeId: 'node-2' }] },
+			{ dir }
+		);
+		expect(outcome.ok).toBe(true);
+		const [saved] = readTrialArrangements(dir);
+		expect(saved).toEqual({
+			...before,
+			order: [{ kind: 'text', text: '推敲した、はじめに' }, ...before.order.slice(1)]
+		});
+		expect(readTrialArrangements(dir)).toHaveLength(1);
+	});
+
+	test('タイトルだけを変えても、読み順・主題・Edge は残る', () => {
+		const before = make();
+		updateArticle(before.id, { title: '改題' }, { dir });
+		expect(readTrialArrangements(dir)).toEqual([{ ...before, title: '改題' }]);
+	});
+
+	test('読み順から Node を外すと、骨格も作り直される(Edge の端点が欠けるなら失敗する)', () => {
+		const before = make();
+		const outcome = updateArticle(before.id, { items: [{ nodeId: 'node-1' }] }, { dir });
+		expect(outcome.ok).toBe(false);
+		expect(readTrialArrangements(dir)).toEqual([before]);
+		const ok = updateArticle(
+			before.id,
+			{ items: [{ nodeId: 'node-1' }], edgeIds: [], subject: 'node-1' },
+			{ dir }
+		);
+		expect(ok.ok && ok.value.article.skeleton.nodes.map((pin) => pin.id)).toEqual(['node-1']);
+	});
+
+	test('失敗したときは、ファイルを変えない(空の文言、存在しない Node)', () => {
+		const before = make();
+		expect(updateArticle(before.id, { items: [{ text: ' ' }] }, { dir }).ok).toBe(false);
+		expect(updateArticle(before.id, { items: [{ nodeId: 'node-9999' }] }, { dir }).ok).toBe(false);
+		expect(readTrialArrangements(dir)).toEqual([before]);
+	});
+
+	test('実データの記事と、存在しない記事は、書き直せない', () => {
+		const sampleId = sampleArrangements[0].id;
+		expect(updateArticle(sampleId, { title: 'x' }, { dir })).toEqual({
+			ok: false,
+			message: `記事 ${sampleId} は実データの記事で、書き直せません。`
+		});
+		expect(updateArticle('article-9999', { title: 'x' }, { dir })).toEqual({
+			ok: false,
+			message: '試作用の記事 article-9999 は存在しません。'
+		});
 	});
 });
