@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import nodes from '../../lib/data/sprig-nodes.json' with { type: 'json' };
-import tags from '../../lib/data/tags.json' with { type: 'json' };
+import nodes from '../../lib/data/sample/sprig-nodes.json' with { type: 'json' };
+import tags from '../../lib/data/sample/tags.json' with { type: 'json' };
 
 const bodyOf = (id: string) => nodes.find((node) => node.id === id)!.body;
 const allIds = nodes.map((node) => node.id);

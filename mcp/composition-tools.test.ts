@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import sampleNodes from '../src/lib/data/sprig-nodes.json';
-import sampleTags from '../src/lib/data/tags.json';
+import sampleNodes from '../src/lib/data/sample/sprig-nodes.json';
+import sampleTags from '../src/lib/data/sample/tags.json';
 import { add, exclude, getComposition, narrow, siteUrl, type Outcome } from './composition-tools';
 
 const base = 'http://example.test';

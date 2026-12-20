@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import articles from '../../lib/data/arrangements.json' with { type: 'json' };
-import nodes from '../../lib/data/sprig-nodes.json' with { type: 'json' };
+import articles from '../../lib/data/sample/arrangements.json' with { type: 'json' };
+import nodes from '../../lib/data/sample/sprig-nodes.json' with { type: 'json' };
 
 const bodyOf = (id: string) => nodes.find((node) => node.id === id)!.body;
 const nodeIdsOf = (article: (typeof articles)[number]) =>

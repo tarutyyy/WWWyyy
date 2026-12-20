@@ -1,11 +1,9 @@
-import type { Arrangement } from '#lib/arrangement.ts';
-import arrangementData from '#lib/data/arrangements.json';
-import nodeData from '#lib/data/sprig-nodes.json';
 import { McpServer } from '@modelcontextprotocol/server';
 import { authorTools } from './author-tools.ts';
 import { registerTools } from './permissions.ts';
 import { createReadTools } from './read-tools.ts';
 import { nodesWithTrial, readTrialArrangements } from './trial-data.ts';
+import { site } from '#lib/site-data.ts';
 
 /**
  * サーバーを作る。`author` が真のときだけ、著者の道具を登録する。
@@ -16,9 +14,9 @@ export function createServer(options: { author: boolean }) {
 		{ name: 'wwwyyy', version: '0.0.1' },
 		{ capabilities: { tools: {} } }
 	);
-	const getNodes = options.author ? () => nodesWithTrial() : () => nodeData;
+	const getNodes = options.author ? () => nodesWithTrial() : () => site.nodes;
 	const getArticles = options.author
-		? () => [...(arrangementData as Arrangement[]), ...readTrialArrangements()]
+		? () => [...site.arrangements, ...readTrialArrangements()]
 		: undefined;
 	registerTools(server, [...createReadTools(getNodes, getArticles), ...authorTools], options);
 	return server;

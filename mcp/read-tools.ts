@@ -73,7 +73,7 @@ export const createReadTools = (
 				{
 					title: '記事 1 本を読む',
 					description:
-						'記事 1 本の全体を返す。list_articles の内容に加えて、骨格(固定した Node と Edge の ID と版)、図を見せるか、実データの記事(sample)か試作用(trial)かを含む。データは変更しない。',
+						'記事 1 本の全体を返す。list_articles の内容に加えて、骨格(固定した Node と Edge の ID と版)、図を見せるか、本物のデータの記事(content)か、サンプルデータの記事(sample)か、試作用(trial)かを含む。データは変更しない。',
 					inputSchema: z.object({ id: z.string().describe('記事の ID。') }),
 					annotations: { readOnlyHint: true }
 				},

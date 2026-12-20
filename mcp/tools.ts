@@ -1,19 +1,18 @@
 import type { Arrangement } from '#lib/arrangement.ts';
-import arrangementData from '#lib/data/arrangements.json';
-import nodeData from '#lib/data/sprig-nodes.json';
 import type { SprigNode } from '#lib/sprig-node.ts';
 import { createTagsByNode } from '#lib/tag-resolver.ts';
 import { tags } from '#lib/tags.ts';
 import { latestVersions } from '#lib/version-integrity.ts';
+import { content, sample, site } from '#lib/site-data.ts';
 
 // MCP の道具の中身。サーバー(`server.ts`)から切り離した、読むだけの関数にしてある(データは変更しない)。
-// 試作の `src/lib` と、サンプルデータを、そのまま使う。
+// 試作の `src/lib` と、サイトのデータ(`site-data.ts`)を、そのまま使う。
 // `#lib/articles.ts` は Vite の仮想モジュールを読むので、`tsx` で動く MCP サーバーからは import しない。
 
 const tagsByNode = createTagsByNode(tags);
 
 /** すべての Node の最新の版。結びつくタグの ID と名前つき。データの順。 */
-export function listNodes(nodes: readonly SprigNode[] = nodeData) {
+export function listNodes(nodes: readonly SprigNode[] = site.nodes) {
 	return latestVersions(nodes).map(({ id, version, body }) => ({
 		id,
 		version,
@@ -28,9 +27,7 @@ export function listTags() {
 }
 
 /** すべての記事。読み順に、Node(ID と、記事が固定した版)と、自前の文言を並べる。 */
-export function listArticles(
-	source: readonly Arrangement[] = arrangementData as readonly Arrangement[]
-) {
+export function listArticles(source: readonly Arrangement[] = site.arrangements) {
 	return source.map((article) => {
 		const versionById = new Map(article.skeleton.nodes.map((pin) => [pin.id, pin.version]));
 		return {
@@ -50,10 +47,7 @@ export function listArticles(
  * 記事 1 本の全体。`listArticles` にない、骨格(固定した Node と Edge の版)、図の表示、
  * 実データの記事か試作用かを含む。見つからなければ `undefined`。
  */
-export function getArticle(
-	id: string,
-	source: readonly Arrangement[] = arrangementData as readonly Arrangement[]
-) {
+export function getArticle(id: string, source: readonly Arrangement[] = site.arrangements) {
 	const article = source.find((candidate) => candidate.id === id);
 	if (article === undefined) return undefined;
 	const [listed] = listArticles([article]);
@@ -61,8 +55,13 @@ export function getArticle(
 		...listed,
 		skeleton: article.skeleton,
 		showGraph: article.showGraph,
-		origin: (arrangementData as readonly Arrangement[]).some((sample) => sample.id === id)
-			? ('sample' as const)
-			: ('trial' as const)
+		origin: originOf(id)
 	};
+}
+
+/** 記事がどこのデータか。本物のデータ(content)、サンプルデータ(sample)、試作用(trial)。 */
+function originOf(id: string): 'content' | 'sample' | 'trial' {
+	if (content.arrangements.some((article) => article.id === id)) return 'content';
+	if (sample.arrangements.some((article) => article.id === id)) return 'sample';
+	return 'trial';
 }

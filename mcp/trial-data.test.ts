@@ -2,9 +2,9 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import sampleNodes from '../src/lib/data/sprig-nodes.json';
+import sampleNodes from '../src/lib/data/sample/sprig-nodes.json';
 import { getComposition } from './composition-tools';
-import sampleEdges from '../src/lib/data/combination-edges.json';
+import sampleEdges from '../src/lib/data/sample/combination-edges.json';
 import {
 	createArticle,
 	createEdge,
@@ -16,7 +16,7 @@ import {
 	updateArticle
 } from './trial-data';
 import { listArticles, listNodes } from './tools';
-import sampleArrangements from '../src/lib/data/arrangements.json';
+import sampleArrangements from '../src/lib/data/sample/arrangements.json';
 
 let dir: string;
 beforeEach(() => {

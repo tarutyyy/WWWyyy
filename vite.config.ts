@@ -58,7 +58,19 @@ function trialData(): Plugin {
 	};
 }
 
-export default defineConfig({
+/**
+ * サンプルデータ(`src/lib/data/sample/`)を含めるか。`src/lib/site-data.ts` の `process.env.WWWYYY_SAMPLE` を置き換える。
+ * ビルドでは、環境変数 `WWWYYY_SAMPLE=1` のときだけ含める(本番に、サンプルデータを出さないため)。
+ * 開発サーバーとテストでは、`WWWYYY_SAMPLE=0` のときだけ含めない。
+ */
+function sampleFlag(command: 'build' | 'serve'): '0' | '1' {
+	const value = process.env.WWWYYY_SAMPLE;
+	if (command === 'build') return value === '1' ? '1' : '0';
+	return value === '0' ? '0' : '1';
+}
+
+export default defineConfig(({ command }) => ({
+	define: { 'process.env.WWWYYY_SAMPLE': JSON.stringify(sampleFlag(command)) },
 	plugins: [
 		trialData(),
 		sveltekit({
@@ -67,7 +79,15 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			adapter: adapter()
+			adapter: adapter(),
+			prerender: {
+				// 記事とタグのページは、データの分だけ生成する。データがないとき(本番のビルドで、本物のデータが
+				// まだ空のとき)は、1 ページも生成されない。それは正常なので、この 2 つに限って許す。
+				handleUnseenRoutes: ({ routes, message }) => {
+					const allowed = ['/articles/[id]', '/tags/[id]'];
+					if (routes.some((route) => !allowed.includes(route))) throw new Error(message);
+				}
+			}
 		})
 	],
 	test: {
@@ -86,4 +106,4 @@ export default defineConfig({
 			}
 		]
 	}
-});
+}));

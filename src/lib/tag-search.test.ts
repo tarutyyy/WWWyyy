@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import sampleTags from './data/tags.json';
+import sampleTags from './data/sample/tags.json';
 import type { Tag } from './tag';
 import { editDistance, normalize, searchTags } from './tag-search';
 

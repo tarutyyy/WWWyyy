@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import sampleNodes from './data/sprig-nodes.json';
-import sampleTags from './data/tags.json';
+import sampleNodes from './data/sample/sprig-nodes.json';
+import sampleTags from './data/sample/tags.json';
 import { createSprigNodeLookup } from './sprig-node-lookup';
 import type { Tag } from './tag';
 import { assertTagIntegrity } from './tag-integrity';

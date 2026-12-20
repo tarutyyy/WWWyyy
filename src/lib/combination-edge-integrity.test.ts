@@ -4,8 +4,8 @@ import {
 	assertCombinationEdgeIntegrity,
 	findCombinationEdgeProblems
 } from './combination-edge-integrity';
-import sampleEdges from './data/combination-edges.json';
-import sampleNodes from './data/sprig-nodes.json';
+import sampleEdges from './data/sample/combination-edges.json';
+import sampleNodes from './data/sample/sprig-nodes.json';
 import { createSprigNodeLookup } from './sprig-node-lookup';
 
 const lookup = createSprigNodeLookup(sampleNodes);
