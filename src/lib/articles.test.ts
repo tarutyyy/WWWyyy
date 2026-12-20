@@ -38,8 +38,8 @@ describe('getArticle / readArticle', () => {
 	});
 
 	test('記事のタイトルと、読み順どおりの要素を返す', () => {
-		const article = readArticle('article-1');
-		expect(article?.id).toBe('article-1');
+		const article = readArticle('sample-article-1');
+		expect(article?.id).toBe('sample-article-1');
 		expect(article?.title).toBe('情報と記事');
 		expect(article?.items.length).toBe(2);
 	});

@@ -15,7 +15,7 @@ const lookupNode = createSprigNodeLookup(sampleNodes);
 describe('createTagLookup', () => {
 	test('ID からタグを引ける', () => {
 		const lookup = createTagLookup(sampleTags);
-		expect(lookup('tag-1')).toBe(sampleTags[0]);
+		expect(lookup('sample-tag-1')).toBe(sampleTags[0]);
 	});
 
 	test('未知の ID には undefined を返す', () => {
@@ -33,12 +33,20 @@ describe('createTagLookup', () => {
 
 describe('resolveTagNodes', () => {
 	test('タグに定義された順序で Node を返す', () => {
-		const tag: Tag = { id: 't', name: 'n', aliases: [], nodeIds: ['node-3', 'node-1'] };
-		expect(resolveTagNodes(tag, lookupNode).map((s) => s.id)).toEqual(['node-3', 'node-1']);
+		const tag: Tag = {
+			id: 't',
+			name: 'n',
+			aliases: [],
+			nodeIds: ['sample-node-3', 'sample-node-1']
+		};
+		expect(resolveTagNodes(tag, lookupNode).map((s) => s.id)).toEqual([
+			'sample-node-3',
+			'sample-node-1'
+		]);
 	});
 
 	test('存在しない Node を、すべて示して MissingTagSprigNodeError にする', () => {
-		const tag: Tag = { id: 't', name: 'n', aliases: [], nodeIds: ['x', 'node-1', 'y'] };
+		const tag: Tag = { id: 't', name: 'n', aliases: [], nodeIds: ['x', 'sample-node-1', 'y'] };
 		try {
 			resolveTagNodes(tag, lookupNode);
 			expect.unreachable();
@@ -50,7 +58,7 @@ describe('resolveTagNodes', () => {
 	});
 
 	test('タグも Node も変更しない', () => {
-		const tag: Tag = { id: 't', name: 'n', aliases: ['a'], nodeIds: ['node-1'] };
+		const tag: Tag = { id: 't', name: 'n', aliases: ['a'], nodeIds: ['sample-node-1'] };
 		const tagBefore = structuredClone(tag);
 		const nodesBefore = structuredClone(sampleNodes);
 		const result = resolveTagNodes(tag, lookupNode);
@@ -63,14 +71,14 @@ describe('resolveTagNodes', () => {
 describe('createTagsByNode', () => {
 	test('Node を結びつけるタグを、与えられた順序で返す', () => {
 		const tagsOf = createTagsByNode(sampleTags);
-		expect(tagsOf('node-2').map((t) => t.id)).toEqual(['tag-1', 'tag-2']);
-		expect(tagsOf('node-3').map((t) => t.id)).toEqual(['tag-2']);
+		expect(tagsOf('sample-node-2').map((t) => t.id)).toEqual(['sample-tag-1', 'sample-tag-2']);
+		expect(tagsOf('sample-node-3').map((t) => t.id)).toEqual(['sample-tag-2']);
 	});
 
 	test('未知の Node ID や、どのタグにもない Node には空配列を返す', () => {
 		const tagsOf = createTagsByNode(sampleTags);
 		expect(tagsOf('nope')).toEqual([]);
-		expect(createTagsByNode([])('node-1')).toEqual([]);
+		expect(createTagsByNode([])('sample-node-1')).toEqual([]);
 	});
 
 	test('同じタグが同じ Node を重複して挙げても、タグは 1 度だけ返す', () => {
@@ -80,7 +88,7 @@ describe('createTagsByNode', () => {
 
 	test('返した配列を変更しても、次の結果に影響しない', () => {
 		const tagsOf = createTagsByNode(sampleTags);
-		tagsOf('node-2').pop();
-		expect(tagsOf('node-2')).toHaveLength(2);
+		tagsOf('sample-node-2').pop();
+		expect(tagsOf('sample-node-2')).toHaveLength(2);
 	});
 });

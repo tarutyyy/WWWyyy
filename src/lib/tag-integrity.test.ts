@@ -9,7 +9,7 @@ const lookup = createSprigNodeLookup(sampleNodes);
 
 describe('assertTagIntegrity', () => {
 	test('正しいタグの一覧では何も起きない', () => {
-		const tags: Tag[] = [{ id: 't1', name: 'a', aliases: [], nodeIds: ['node-1'] }];
+		const tags: Tag[] = [{ id: 't1', name: 'a', aliases: [], nodeIds: ['sample-node-1'] }];
 		expect(() => assertTagIntegrity(tags, lookup)).not.toThrow();
 	});
 
@@ -23,7 +23,7 @@ describe('assertTagIntegrity', () => {
 
 	test('存在しない Node ID への参照を、すべて示して検出する', () => {
 		const tags: Tag[] = [
-			{ id: 't1', name: 'a', aliases: [], nodeIds: ['node-1', 'nope-1', 'nope-2'] }
+			{ id: 't1', name: 'a', aliases: [], nodeIds: ['sample-node-1', 'nope-1', 'nope-2'] }
 		];
 		expect(() => assertTagIntegrity(tags, lookup)).toThrow(
 			'タグ t1 が、存在しない Node を参照しています: nope-1, nope-2'
@@ -39,7 +39,7 @@ describe('assertTagIntegrity', () => {
 	});
 
 	test('入力を変更しない', () => {
-		const tags: Tag[] = [{ id: 't1', name: 'a', aliases: ['x'], nodeIds: ['node-1'] }];
+		const tags: Tag[] = [{ id: 't1', name: 'a', aliases: ['x'], nodeIds: ['sample-node-1'] }];
 		const before = structuredClone(tags);
 		assertTagIntegrity(tags, lookup);
 		expect(tags).toEqual(before);
@@ -56,7 +56,7 @@ describe('サンプルのタグ', () => {
 	});
 
 	test('同一の Node を複数のタグが参照している', () => {
-		const referencing = sampleTags.filter((tag) => tag.nodeIds.includes('node-2'));
+		const referencing = sampleTags.filter((tag) => tag.nodeIds.includes('sample-node-2'));
 		expect(referencing.length).toBeGreaterThanOrEqual(2);
 	});
 

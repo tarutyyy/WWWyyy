@@ -75,6 +75,6 @@ describe('getArticle', () => {
 	test('渡した記事のうち、実データにない ID は trial。存在しない ID は undefined', () => {
 		const trial = { ...(sampleArticles[0] as Arrangement), id: 'article-trial' };
 		expect(getArticle('article-trial', [trial])!.origin).toBe('trial');
-		expect(getArticle('article-999')).toBeUndefined();
+		expect(getArticle('sample-article-999')).toBeUndefined();
 	});
 });
