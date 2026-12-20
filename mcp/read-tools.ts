@@ -94,7 +94,7 @@ export const createReadTools = (
 				{
 					title: '紙面を読む',
 					description:
-						'紙面(Node の ID と版の列)を読み、Node の本文と、ブラウザで開ける URL を返す。n を省略すると、すべての Node の最新の版。データは変更しない。',
+						'紙面(Node の ID と版の列)を読み、Node の本文と、ブラウザで開ける URL を返す。URL の先頭は、既定では開発サーバー。試作用の Node(著者モードで作ったもの)を含む紙面は、開発サーバーでだけ開ける。n を省略すると、すべての Node の最新の版。データは変更しない。',
 					inputSchema: z.object({ n: compositionArg }),
 					annotations: { readOnlyHint: true }
 				},
