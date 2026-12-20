@@ -18,6 +18,11 @@ export type Arrangement = {
 	/** タイトル。 */
 	readonly title: string;
 	/**
+	 * 主題。骨格の Node の ID。Article では問いの Node(「主題」と呼ぶのは、問いとは限らない Arrangement もあるため)。
+	 * 必須かどうか、複数持てるかは未定なので、省略できる(`docs/model.md` の 7 章)。
+	 */
+	readonly subject?: string;
+	/**
 	 * 骨格。GardenGraph から選んだ部分グラフ。Node と Edge の版は、ここだけで固定する。
 	 * Edge を入れるなら、その端点の Node も入れる(端点が欠けた Edge は持てない)。
 	 * Node の間に Edge があっても、採用しなくてよい。
@@ -26,7 +31,7 @@ export type Arrangement = {
 		readonly nodes: readonly VersionPin[];
 		readonly edges: readonly VersionPin[];
 	};
-	/** 読み順。骨格の Node はすべて現れ、骨格にない Node は現れない。 */
+	/** 読み順。骨格の Node はすべて現れ、骨格にない Node は現れない。同じ Node は 1 回だけ現れる。 */
 	readonly order: readonly ArrangementItem[];
 	/** 繋がりの図を見せるか。既定では見せない(`false`)。 */
 	readonly showGraph: boolean;

@@ -3,6 +3,11 @@
 		"wwwyyy": {
 			"command": "nix",
 			"args": ["develop", "-c", "pnpm", "exec", "tsx", "mcp/server.ts"]
+		},
+		"wwwyyy-author": {
+			"command": "nix",
+			"args": ["develop", "-c", "pnpm", "exec", "tsx", "mcp/server.ts"],
+			"env": { "WWWYYY_AUTHOR": "1" }
 		}
 	}
 }

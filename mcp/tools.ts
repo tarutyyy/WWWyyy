@@ -1,4 +1,5 @@
-import { articles } from '#lib/articles.ts';
+import type { Arrangement } from '#lib/arrangement.ts';
+import arrangementData from '#lib/data/arrangements.json';
 import nodeData from '#lib/data/sprig-nodes.json';
 import type { SprigNode } from '#lib/sprig-node.ts';
 import { createTagsByNode } from '#lib/tag-resolver.ts';
@@ -7,6 +8,7 @@ import { latestVersions } from '#lib/version-integrity.ts';
 
 // MCP の道具の中身。サーバー(`server.ts`)から切り離した、読むだけの関数にしてある(データは変更しない)。
 // 試作の `src/lib` と、サンプルデータを、そのまま使う。
+// `#lib/articles.ts` は Vite の仮想モジュールを読むので、`tsx` で動く MCP サーバーからは import しない。
 
 const tagsByNode = createTagsByNode(tags);
 
@@ -26,12 +28,15 @@ export function listTags() {
 }
 
 /** すべての記事。読み順に、Node(ID と、記事が固定した版)と、自前の文言を並べる。 */
-export function listArticles() {
-	return articles.map((article) => {
+export function listArticles(
+	source: readonly Arrangement[] = arrangementData as readonly Arrangement[]
+) {
+	return source.map((article) => {
 		const versionById = new Map(article.skeleton.nodes.map((pin) => [pin.id, pin.version]));
 		return {
 			id: article.id,
 			title: article.title,
+			subject: article.subject,
 			order: article.order.map((item) =>
 				item.kind === 'node'
 					? { kind: 'node' as const, id: item.id, version: versionById.get(item.id) }
@@ -39,4 +44,25 @@ export function listArticles() {
 			)
 		};
 	});
+}
+
+/**
+ * 記事 1 本の全体。`listArticles` にない、骨格(固定した Node と Edge の版)、図の表示、
+ * 実データの記事か試作用かを含む。見つからなければ `undefined`。
+ */
+export function getArticle(
+	id: string,
+	source: readonly Arrangement[] = arrangementData as readonly Arrangement[]
+) {
+	const article = source.find((candidate) => candidate.id === id);
+	if (article === undefined) return undefined;
+	const [listed] = listArticles([article]);
+	return {
+		...listed,
+		skeleton: article.skeleton,
+		showGraph: article.showGraph,
+		origin: (arrangementData as readonly Arrangement[]).some((sample) => sample.id === id)
+			? ('sample' as const)
+			: ('trial' as const)
+	};
 }

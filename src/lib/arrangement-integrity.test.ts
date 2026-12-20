@@ -78,9 +78,11 @@ describe('findArrangementProblems', () => {
 		]);
 	});
 
-	test('同じ Node を読み順に複数回置いてもよいが、骨格に同じ Node や Edge が複数あるのは拒む', () => {
+	test('同じ Node を読み順に複数回置くのも、骨格に同じ Node や Edge が複数あるのも拒む', () => {
 		const repeated = make({ order: [node('a'), node('b'), node('c'), node('a')] });
-		expect(findArrangementProblems([repeated], lookupNode, lookupEdge)).toEqual([]);
+		expect(findArrangementProblems([repeated], lookupNode, lookupEdge)).toEqual([
+			'Arrangement x: 読み順に同じ Node が複数回あります: a'
+		]);
 		const duplicated = make({
 			skeleton: {
 				nodes: [pin('a'), pin('a', 2), pin('b'), pin('c')],
@@ -102,6 +104,13 @@ describe('findArrangementProblems', () => {
 		expect(problems).toEqual([
 			'Arrangement の ID が重複しています: x',
 			'Arrangement x: 骨格の Node が、読み順にありません: b, c'
+		]);
+	});
+
+	test('主題は、骨格の Node でなければならない。省略もできる', () => {
+		expect(findArrangementProblems([make({ subject: 'a' })], lookupNode, lookupEdge)).toEqual([]);
+		expect(findArrangementProblems([make({ subject: 'z' })], lookupNode, lookupEdge)).toEqual([
+			'Arrangement x: 主題 z が、骨格の Node にありません'
 		]);
 	});
 

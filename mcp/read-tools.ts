@@ -1,9 +1,10 @@
+import type { Arrangement } from '#lib/arrangement.ts';
 import type { SprigNode } from '#lib/sprig-node.ts';
 import * as z from 'zod';
 import { add, exclude, getComposition, narrow, siteUrl } from './composition-tools.ts';
 import type { ToolDefinition } from './permissions.ts';
 import { reply, respond } from './reply.ts';
-import { listArticles, listNodes, listTags } from './tools.ts';
+import { getArticle, listArticles, listNodes, listTags } from './tools.ts';
 
 // 誰でも使える道具(権限 `anyone`)。読むか、紙面を組み替えるだけで、データは変更しない。
 
@@ -15,7 +16,10 @@ const compositionArg = z
 	);
 
 /** 誰でも使える道具。`getNodes` は、紙面を作る Node の一覧を、呼ばれるたびに返す。 */
-export const createReadTools = (getNodes: () => readonly SprigNode[]): ToolDefinition[] => [
+export const createReadTools = (
+	getNodes: () => readonly SprigNode[],
+	getArticles?: () => readonly Arrangement[]
+): ToolDefinition[] => [
 	{
 		permission: 'anyone',
 		register: (server) => {
@@ -54,10 +58,31 @@ export const createReadTools = (getNodes: () => readonly SprigNode[]): ToolDefin
 				{
 					title: '記事の一覧',
 					description:
-						'すべての記事を返す。ID・タイトルと、読み順(Node の ID と記事が固定した版、自前の文言)を含む。データは変更しない。',
+						'すべての記事を返す。ID・タイトル・主題(あれば)と、読み順(Node の ID と記事が固定した版、自前の文言)を含む。データは変更しない。',
 					annotations: { readOnlyHint: true }
 				},
-				() => reply({ articles: listArticles() })
+				() => reply({ articles: listArticles(getArticles?.()) })
+			);
+		}
+	},
+	{
+		permission: 'anyone',
+		register: (server) => {
+			server.registerTool(
+				'get_article',
+				{
+					title: '記事 1 本を読む',
+					description:
+						'記事 1 本の全体を返す。list_articles の内容に加えて、骨格(固定した Node と Edge の ID と版)、図を見せるか、実データの記事(sample)か試作用(trial)かを含む。データは変更しない。',
+					inputSchema: z.object({ id: z.string().describe('記事の ID。') }),
+					annotations: { readOnlyHint: true }
+				},
+				({ id }) => {
+					const article = getArticle(id, getArticles?.());
+					return article === undefined
+						? respond({ ok: false, message: `記事 ${id} は存在しません。` })
+						: reply({ article });
+				}
 			);
 		}
 	},
@@ -69,7 +94,7 @@ export const createReadTools = (getNodes: () => readonly SprigNode[]): ToolDefin
 				{
 					title: '紙面を読む',
 					description:
-						'紙面(Node の ID と版の列)を読み、Node の本文と、ブラウザで開ける URL を返す。n を省略すると、すべての Node の最新の版。データは変更しない。',
+						'紙面(Node の ID と版の列)を読み、Node の本文と、ブラウザで開ける URL を返す。URL の先頭は、既定では開発サーバー。試作用の Node(著者モードで作ったもの)を含む紙面は、開発サーバーでだけ開ける。n を省略すると、すべての Node の最新の版。データは変更しない。',
 					inputSchema: z.object({ n: compositionArg }),
 					annotations: { readOnlyHint: true }
 				},

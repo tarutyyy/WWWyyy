@@ -1,9 +1,66 @@
-import { defineConfig } from 'vitest/config';
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { defineConfig, type Plugin } from 'vitest/config';
 import adapter from '@sveltejs/adapter-cloudflare';
 import { sveltekit } from '@sveltejs/kit/vite';
 
+/** 試作用のデータの仮想モジュールと、その元のファイル。 */
+const trialModules = {
+	'virtual:trial-nodes': 'sprig-nodes.json',
+	'virtual:trial-edges': 'combination-edges.json',
+	'virtual:trial-arrangements': 'arrangements.json'
+} as const;
+
+/**
+ * MCP の著者モードが書いた試作用のデータ(`.trial/` の Node・Edge・記事)を、開発サーバーの画面に出す。
+ * `virtual:trial-nodes`、`virtual:trial-edges`、`virtual:trial-arrangements` として読み込める。
+ * 開発サーバーのときだけ読み、ビルドとテストでは空にする
+ * (本番の出力と、テストの結果が、手元の `.trial/` に左右されないようにするため)。
+ * ファイルが変わると、ブラウザを再読み込みする。
+ */
+function trialData(): Plugin {
+	const files = new Map<string, string>(); // 仮想モジュールの内部 ID → ファイルの場所
+	let active = false;
+	return {
+		name: 'wwwyyy-trial-data',
+		configResolved(config) {
+			active = config.command === 'serve' && config.mode !== 'test';
+			const dir = process.env.WWWYYY_TRIAL_DIR ?? join(config.root, '.trial');
+			for (const [id, name] of Object.entries(trialModules)) {
+				files.set(`\0${id}`, resolve(dir, name));
+			}
+		},
+		resolveId: (source) => (source in trialModules ? `\0${source}` : undefined),
+		load(loaded) {
+			const file = files.get(loaded);
+			if (file === undefined) return undefined;
+			let text = '[]';
+			if (active) {
+				try {
+					text = readFileSync(file, 'utf-8');
+				} catch (error) {
+					if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+				}
+			}
+			return `export default ${text};`;
+		},
+		configureServer(server) {
+			for (const file of files.values()) server.watcher.add(file);
+			const reload = (changed: string) => {
+				const id = [...files].find(([, file]) => file === resolve(changed))?.[0];
+				if (id === undefined) return;
+				const module = server.moduleGraph.getModuleById(id);
+				if (module) server.moduleGraph.invalidateModule(module);
+				server.ws.send({ type: 'full-reload' });
+			};
+			server.watcher.on('add', reload).on('change', reload).on('unlink', reload);
+		}
+	};
+}
+
 export default defineConfig({
 	plugins: [
+		trialData(),
 		sveltekit({
 			compilerOptions: {
 				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.

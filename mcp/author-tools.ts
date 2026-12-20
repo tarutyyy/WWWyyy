@@ -1,7 +1,30 @@
 import * as z from 'zod';
-import { createEdge, createNode } from './trial-data.ts';
+import { createArticle, createEdge, createNode, updateArticle } from './trial-data.ts';
 import type { ToolDefinition } from './permissions.ts';
 import { respond } from './reply.ts';
+
+const articleSchema = z.object({
+	title: z.string().describe('記事のタイトル。'),
+	items: z
+		.array(
+			z.union([
+				z.object({ nodeId: z.string().describe('読み順に置く Node の ID。') }),
+				z.object({ text: z.string().describe('自前の文言(見出し、つなぎの文)。') })
+			])
+		)
+		.describe('読み順。上から順に読まれる。'),
+	subject: z
+		.string()
+		.optional()
+		.describe('主題の Node の ID。items に現れる Node であること。省略できる。'),
+	edgeIds: z
+		.array(z.string())
+		.optional()
+		.describe(
+			'骨格に採用する Edge の ID。端点の Node がすべて items にあること。省略すると、Edge は採用しない。'
+		),
+	showGraph: z.boolean().optional().describe('繋がりの図を見せるか。既定は見せない。')
+});
 
 // 著者だけの道具(権限 `author`)。データを書き換える。書き込み先は、試作用のデータ(実データではない)。
 
@@ -40,6 +63,46 @@ export const authorTools: ToolDefinition[] = [
 					annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false }
 				},
 				(input) => respond(createEdge(input, { author: process.env.WWWYYY_AUTHOR_NAME }))
+			);
+		}
+	},
+	{
+		permission: 'author',
+		register: (server) => {
+			server.registerTool(
+				'create_article',
+				{
+					title: '記事に整える',
+					description:
+						'Node を読み順に並べ、見出しやつなぎの文言を添えて、記事(Arrangement)として試作用のデータに書く。items は読み順で、{ nodeId } か { text }(自前の文言。見出しとつなぎは区別しない)を並べる。同じ Node は 1 回だけ。骨格の Node は、items に現れる Node の最新の版を固定する。Node を並べて繋げただけのものは記事ではない。公開する前に、文章として整えること。実データは変更しない。',
+					inputSchema: articleSchema,
+					annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false }
+				},
+				({ title, items, subject, edgeIds, showGraph }) =>
+					respond(createArticle({ title, items, subject, edgeIds, showGraph }))
+			);
+		}
+	},
+	{
+		permission: 'author',
+		register: (server) => {
+			server.registerTool(
+				'update_article',
+				{
+					title: '記事を書き直す',
+					description:
+						'試作用の記事を書き直す(文言の推敲、読み順の入れ替え、Node や Edge の差し替え)。指定しなかった項目は、今のまま残る。items を指定するときは、読み順の全体を渡す(一部の差分ではない)。骨格は読み順から作り直し、Node と Edge はそのときの最新の版を固定する。ID は変わらない。書き直す前の版は残らない。実データの記事は書き直せない。',
+					inputSchema: z.object({
+						id: z.string().describe('書き直す試作用の記事の ID。'),
+						...articleSchema.partial().shape,
+						// 作るときの説明(省略すると採用しない)とは、動きが違う。
+						edgeIds: articleSchema.shape.edgeIds.describe(
+							'骨格に採用する Edge の ID。端点の Node がすべて items にあること。省略すると、今の Edge をそのまま採用し続ける。空の配列を渡すと、すべて外す。'
+						)
+					}),
+					annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false }
+				},
+				({ id, ...changes }) => respond(updateArticle(id, changes))
 			);
 		}
 	}

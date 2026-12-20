@@ -100,6 +100,7 @@ pnpm run deploy                # 実際にデプロイする
 | `list_nodes`      | すべての Node の最新の版(ID・版・本文・結びつくタグ)           |
 | `list_tags`       | すべてのタグ(ID・名前・別名・結びつく Node の ID)              |
 | `list_articles`   | すべての記事(ID・タイトル・読み順。Node の版と、自前の文言)    |
+| `get_article`     | 記事 1 本の全体(骨格、図の表示、実データか試作用かを含む)      |
 | `get_composition` | 紙面(`n` の文字列)を読む。省略すると、すべての Node の最新の版 |
 | `narrow`          | タグで絞る(そのタグが結びつける Node だけが残る)               |
 | `exclude`         | Node を除く                                                    |
@@ -119,11 +120,12 @@ nix develop -c pnpm exec tsx mcp/server.ts
 ### 権限と著者モード
 
 道具は、データを変えるかどうかで、2 段階に分かれます(方針は [docs/model.md](docs/model.md) の「13. URL と読者の組み替え」)。
-上の 7 つは、誰でも使える道具です。データを書き換える「著者だけの道具」(Node を作る、繋げる)は、
+上の 8 つ(記事 1 本を読む `get_article` を含む)は、誰でも使える道具です。データを書き換える「著者だけの道具」(Node を作る、繋げる)は、
 環境変数 `WWWYYY_AUTHOR=1` で起動したときだけ、登録されます。指定がなければ、`tools/list` にも現れません。
-著者の道具は、`create_node`(新しい Node を作る)と `create_edge`(既にある Node どうしを結ぶ新しい Edge を作る)です。結べるのは、サンプルと試作用の Node です。存在しない Node は結べません。
+著者の道具は、`create_node`(新しい Node を作る)と `create_edge`(既にある Node どうしを結ぶ新しい Edge を作る)です。結べるのは、サンプルと試作用の Node です。存在しない Node は結べません。`create_article` は、Node を読み順に並べ、見出しやつなぎの文言を添えて、記事(Arrangement)として書きます。同じ Node は 1 回だけ、主題(省略できる)は読み順に現れる Node です。`update_article` は、試作用の記事を書き直します(指定しなかった項目は今のまま。書き直す前の版は残らず、実データの記事は書き直せません)。
 書き込み先は、実データ(`src/lib/data/*.json`)ではなく、試作用のデータ(既定は `.trial/`。Git の管理外。環境変数 `WWWYYY_TRIAL_DIR` で変えられる)です。
-著者モードでは、作った Node が、`list_nodes` と、紙面の道具(`n` を省略した場合)に現れます。著者名は、環境変数 `WWWYYY_AUTHOR_NAME`(既定は `tarutyyy`)です。
+著者モードでは、作った Node が、`list_nodes` と、紙面の道具(`n` を省略した場合)に現れます。
+開発サーバー(`pnpm run dev`)にも現れます。Node は `/compose`、記事は `/articles/[id]` で見られ、書き込むと、画面が自動で再読み込みされます(ビルドとテストでは、試作用のデータは読みません)。著者名は、環境変数 `WWWYYY_AUTHOR_NAME`(既定は `tarutyyy`)です。
 
 ```bash
 WWWYYY_AUTHOR=1 nix develop -c pnpm exec tsx mcp/server.ts
