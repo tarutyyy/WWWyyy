@@ -94,7 +94,11 @@ export const authorTools: ToolDefinition[] = [
 						'試作用の記事を書き直す(文言の推敲、読み順の入れ替え、Node や Edge の差し替え)。指定しなかった項目は、今のまま残る。items を指定するときは、読み順の全体を渡す(一部の差分ではない)。骨格は読み順から作り直し、Node と Edge はそのときの最新の版を固定する。ID は変わらない。書き直す前の版は残らない。実データの記事は書き直せない。',
 					inputSchema: z.object({
 						id: z.string().describe('書き直す試作用の記事の ID。'),
-						...articleSchema.partial().shape
+						...articleSchema.partial().shape,
+						// 作るときの説明(省略すると採用しない)とは、動きが違う。
+						edgeIds: articleSchema.shape.edgeIds.describe(
+							'骨格に採用する Edge の ID。端点の Node がすべて items にあること。省略すると、今の Edge をそのまま採用し続ける。空の配列を渡すと、すべて外す。'
+						)
 					}),
 					annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false }
 				},

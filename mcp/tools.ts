@@ -1,5 +1,5 @@
 import type { Arrangement } from '#lib/arrangement.ts';
-import { articles } from '#lib/articles.ts';
+import arrangementData from '#lib/data/arrangements.json';
 import nodeData from '#lib/data/sprig-nodes.json';
 import type { SprigNode } from '#lib/sprig-node.ts';
 import { createTagsByNode } from '#lib/tag-resolver.ts';
@@ -8,6 +8,7 @@ import { latestVersions } from '#lib/version-integrity.ts';
 
 // MCP の道具の中身。サーバー(`server.ts`)から切り離した、読むだけの関数にしてある(データは変更しない)。
 // 試作の `src/lib` と、サンプルデータを、そのまま使う。
+// `#lib/articles.ts` は Vite の仮想モジュールを読むので、`tsx` で動く MCP サーバーからは import しない。
 
 const tagsByNode = createTagsByNode(tags);
 
@@ -27,7 +28,9 @@ export function listTags() {
 }
 
 /** すべての記事。読み順に、Node(ID と、記事が固定した版)と、自前の文言を並べる。 */
-export function listArticles(source: readonly Arrangement[] = articles) {
+export function listArticles(
+	source: readonly Arrangement[] = arrangementData as readonly Arrangement[]
+) {
 	return source.map((article) => {
 		const versionById = new Map(article.skeleton.nodes.map((pin) => [pin.id, pin.version]));
 		return {
