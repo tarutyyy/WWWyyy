@@ -26,8 +26,9 @@ vite.config.ts.timestamp-*
 # Playwright
 test-results
 
-# Claude Code (local)
-.claude/
+# Claude Code(手元の設定は管理外。プロジェクトの設定 settings.json だけを管理する)
+.claude/*
+!.claude/settings.json
 
 # MCP の書き込みの試作用のデータ
 /.trial
