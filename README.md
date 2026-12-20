@@ -124,7 +124,7 @@ nix develop -c pnpm exec tsx mcp/server.ts
 著者の道具は、`create_node`(新しい Node を作る)と `create_edge`(既にある Node どうしを結ぶ新しい Edge を作る)です。結べるのは、サンプルと試作用の Node です。存在しない Node は結べません。`create_article` は、Node を読み順に並べ、見出しやつなぎの文言を添えて、記事(Arrangement)として書きます。同じ Node は 1 回だけ、主題(省略できる)は読み順に現れる Node です。
 書き込み先は、実データ(`src/lib/data/*.json`)ではなく、試作用のデータ(既定は `.trial/`。Git の管理外。環境変数 `WWWYYY_TRIAL_DIR` で変えられる)です。
 著者モードでは、作った Node が、`list_nodes` と、紙面の道具(`n` を省略した場合)に現れます。
-開発サーバー(`pnpm run dev`)の `/compose` にも現れ、Node を作ると、画面が自動で再読み込みされます(ビルドとテストでは、試作用の Node は読みません)。著者名は、環境変数 `WWWYYY_AUTHOR_NAME`(既定は `tarutyyy`)です。
+開発サーバー(`pnpm run dev`)にも現れます。Node は `/compose`、記事は `/articles/[id]` で見られ、書き込むと、画面が自動で再読み込みされます(ビルドとテストでは、試作用のデータは読みません)。著者名は、環境変数 `WWWYYY_AUTHOR_NAME`(既定は `tarutyyy`)です。
 
 ```bash
 WWWYYY_AUTHOR=1 nix develop -c pnpm exec tsx mcp/server.ts
