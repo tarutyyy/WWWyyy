@@ -69,6 +69,12 @@ JSON-RPC を直接送って、確かめました。
       `get_article`(著者モード)で読み直すと、骨格の `edges` に edge-4・5・6(いずれも版 1)が出た。`origin` は `trial` のままだった。
       なお、`wwwyyy`(通常モード)の `list_articles` には、`article-5` が出ない(試作のデータは、著者モードだけが読む)。
     - 確かめていないこと: `edgeIds` を省略したときに今の Edge が残ること、空配列で外すこと、空白だけの文言、空の読み順。
+  - `create_article` で `edgeIds` を最初から使う(2026-12-20。Claude Sonnet 5.5 が、著者モードを接続したセッションで実施。台本にはない項目):
+    - どの記事にも入っていない node-14 を主題にして、`article-6`「歩いた道に残る考え」を作った。Node は、`article-3` にだけあった node-8〜12 と node-14 の 6 つ。
+    - 先に `create_edge` で 5 本(edge-7〜11: 対処、帰結、対処、考察、帰結)を作り、`create_article` の `edgeIds` に渡して、骨格に採用できた。
+      端点の Node がすべて `items` にあるという条件は、満たしていたため、失敗は試していない。
+    - 著者モードの `get_article` で、骨格の Node 6 つと Edge 5 本、`origin: trial` を確かめた。通常モードの `get_article` では、「存在しません」になった(`article-5` と同じ)。
+    - 画面では、まだ確かめていない(`showGraph` は未実装)。
   - 1・2・3・6: 未実施。特に 3(通常モードで、書き込みを断るか)は、通常モードだけを許可したセッションで試す必要がある。
 - うまくいったこと:
   - 著者モードで、`create_node`、`create_edge` が使えた。実データ(`src/lib/data/`)は変わらなかった。
