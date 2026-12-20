@@ -1,5 +1,4 @@
 import type { VersionPin } from '#lib/arrangement.ts';
-import nodeData from '#lib/data/sprig-nodes.json';
 import { createSprigNodeLookup, type SprigNodeLookup } from '#lib/sprig-node-lookup.ts';
 import type { SprigNode } from '#lib/sprig-node.ts';
 import { latestVersions } from '#lib/version-integrity.ts';
@@ -15,11 +14,12 @@ import {
 } from '#lib/composition.ts';
 import { createTagLookup } from '#lib/tag-resolver.ts';
 import { tags } from '#lib/tags.ts';
+import { site } from '#lib/site-data.ts';
 
 // 紙面を読んで、組み替える道具の中身。サーバー(`server.ts`)から切り離した関数にしてある。
 // 状態は持たない。紙面は、`/compose` の URL と同じ書き方の文字列(`node-1@1,node-2@1`)で受け渡す。
 // データは変更しない。
-// 紙面を作る Node の一覧は、省略すると、サンプルデータ。著者モードでは、試作用のデータを足した一覧を渡す。
+// 紙面を作る Node の一覧は、省略すると、サイトのデータ(`site-data.ts`)。著者モードでは、試作用のデータを足した一覧を渡す。
 
 const lookupTag = createTagLookup(tags);
 
@@ -90,7 +90,7 @@ function present(
 export function getComposition(
 	n: string | undefined,
 	baseUrl: string,
-	nodes: readonly SprigNode[] = nodeData
+	nodes: readonly SprigNode[] = site.nodes
 ): Outcome<CompositionView> {
 	const read = readComposition(n, nodes);
 	return read.ok ? present(read.value, baseUrl, createSprigNodeLookup(nodes)) : read;
@@ -101,7 +101,7 @@ export function narrow(
 	n: string | undefined,
 	tagId: string,
 	baseUrl: string,
-	nodes: readonly SprigNode[] = nodeData
+	nodes: readonly SprigNode[] = site.nodes
 ): Outcome<CompositionView> {
 	const read = readComposition(n, nodes);
 	if (!read.ok) return read;
@@ -115,7 +115,7 @@ export function exclude(
 	n: string | undefined,
 	nodeId: string,
 	baseUrl: string,
-	nodes: readonly SprigNode[] = nodeData
+	nodes: readonly SprigNode[] = site.nodes
 ): Outcome<CompositionView> {
 	const read = readComposition(n, nodes);
 	if (!read.ok) return read;
@@ -131,7 +131,7 @@ export function add(
 	nodeId: string,
 	after: string | undefined,
 	baseUrl: string,
-	nodes: readonly SprigNode[] = nodeData
+	nodes: readonly SprigNode[] = site.nodes
 ): Outcome<CompositionView> {
 	const read = readComposition(n, nodes);
 	if (!read.ok) return read;

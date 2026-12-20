@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import sampleNodes from './data/sprig-nodes.json';
+import sampleNodes from './data/sample/sprig-nodes.json';
 import { readTag, tags } from './tags';
 
 describe('readTag', () => {

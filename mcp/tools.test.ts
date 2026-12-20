@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import sampleArticles from '../src/lib/data/arrangements.json';
-import sampleNodes from '../src/lib/data/sprig-nodes.json';
-import sampleTags from '../src/lib/data/tags.json';
+import sampleArticles from '../src/lib/data/sample/arrangements.json';
+import sampleNodes from '../src/lib/data/sample/sprig-nodes.json';
+import sampleTags from '../src/lib/data/sample/tags.json';
 import type { Arrangement } from '#lib/arrangement.ts';
 import { getArticle, listArticles, listNodes, listTags } from './tools';
 

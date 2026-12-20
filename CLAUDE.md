@@ -25,6 +25,11 @@
 
 `feature → staging → master`。ただし当面は開発速度を優先し、`staging` を経由しない運用も許容する。
 
+`staging` は試験用のブランチで、`master` が本番(2026-12-20 に確認)。サンプルの Node・タグ・架空の記事などの試作データは、
+`staging` で試すためのもので、本番の `master` では公開しない。
+そのため、データは置き場所で分けてある(本物は `src/lib/data/content/`、サンプルは `src/lib/data/sample/`)。
+本番のビルドにはサンプルデータが入らない(`src/lib/site-data.ts` と `vite.config.ts`。詳しくは README の「データの置き場所」)。
+
 ## 技術方針
 
 - アプリケーションコードは TypeScript(strict)。ツールが要求する設定ファイルの JavaScript は許容。

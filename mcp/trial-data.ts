@@ -6,14 +6,12 @@ import { findArrangementProblems } from '#lib/arrangement-integrity.ts';
 import type { CombinationEdge } from '#lib/combination-edge.ts';
 import { createCombinationEdgeLookup } from '#lib/combination-edge-resolver.ts';
 import { findCombinationEdgeProblems } from '#lib/combination-edge-integrity.ts';
-import arrangementData from '#lib/data/arrangements.json';
-import edgeData from '#lib/data/combination-edges.json';
-import nodeData from '#lib/data/sprig-nodes.json';
 import { createSprigNodeLookup, findSprigNodeProblems } from '#lib/sprig-node-lookup.ts';
 import type { SprigNode } from '#lib/sprig-node.ts';
 import type { Outcome } from './composition-tools.ts';
+import { site } from '#lib/site-data.ts';
 
-// 書き込みの試作用のデータ。実データ(`src/lib/data/*.json`)は書き換えず、別のフォルダに書く。
+// 書き込みの試作用のデータ。実データ(`src/lib/data/` の本物のデータとサンプルデータ)は書き換えず、別のフォルダに書く。
 // 場所は、環境変数 `WWWYYY_TRIAL_DIR`(既定は、リポジトリ直下の `.trial/`。Git の管理外)。
 
 const NODES_FILE = 'sprig-nodes.json';
@@ -58,9 +56,9 @@ export function readTrialArrangements(dir: string = trialDir()): Arrangement[] {
 	return readTrialFile<Arrangement>(dir, ARRANGEMENTS_FILE);
 }
 
-/** サンプルデータに、試作用の Node を足した一覧。 */
+/** サイトのデータに、試作用の Node を足した一覧。 */
 export function nodesWithTrial(dir: string = trialDir()): SprigNode[] {
-	return [...nodeData, ...readTrialNodes(dir)];
+	return [...site.nodes, ...readTrialNodes(dir)];
 }
 
 /** 既存の ID(`node-数字`)の次の番号で、新しい ID を作る。 */
@@ -71,7 +69,7 @@ function nextId(prefix: string, items: readonly { readonly id: string }[]): stri
 
 /**
  * 新しい Node(版 1)を、試作用のデータに書く。実データは変更しない。
- * 書く前に、全体(サンプル + 試作用 + 新しい Node)の整合性を検証する。
+ * 書く前に、全体(サイトのデータ + 試作用 + 新しい Node)の整合性を検証する。
  */
 export function createNode(
 	body: string,
@@ -82,7 +80,7 @@ export function createNode(
 	if (text === '') return { ok: false, message: '本文が空です。' };
 	const trial = readTrialNodes(dir);
 	const node: SprigNode = {
-		id: nextId('node', [...nodeData, ...trial]),
+		id: nextId('node', [...site.nodes, ...trial]),
 		version: 1,
 		body: text,
 		author,
@@ -90,7 +88,7 @@ export function createNode(
 			.toISOString()
 			.replace(/\.\d{3}Z$/, 'Z')
 	};
-	const problems = findSprigNodeProblems([...nodeData, ...trial, node]);
+	const problems = findSprigNodeProblems([...site.nodes, ...trial, node]);
 	if (problems.length > 0) return { ok: false, message: problems.join('\n') };
 	writeTrialFile(dir, NODES_FILE, [...trial, node]);
 	return { ok: true, value: { node } };
@@ -98,7 +96,7 @@ export function createNode(
 
 /**
  * 新しい Edge(版 1)を、試作用のデータに書く。実データは変更しない。
- * 結ぶ Node は、サンプルと試作用の、どちらの Node でもよい。書く前に、全体の整合性(存在しない Node の参照など)を検証する。
+ * 結ぶ Node は、サイトのデータと試作用の、どちらの Node でもよい。書く前に、全体の整合性(存在しない Node の参照など)を検証する。
  */
 export function createEdge(
 	input: { tail: readonly string[]; head: readonly string[]; predicate: string; reason?: string },
@@ -109,7 +107,7 @@ export function createEdge(
 	if (predicate === '') return { ok: false, message: '述語(predicate)が空です。' };
 	const trial = readTrialEdges(dir);
 	const edge: CombinationEdge = {
-		id: nextId('edge', [...edgeData, ...trial]),
+		id: nextId('edge', [...site.edges, ...trial]),
 		version: 1,
 		tail: [...new Set(input.tail)],
 		head: [...new Set(input.head)],
@@ -121,7 +119,7 @@ export function createEdge(
 			.replace(/\.\d{3}Z$/, 'Z')
 	};
 	const lookup = createSprigNodeLookup(nodesWithTrial(dir));
-	const problems = findCombinationEdgeProblems([...edgeData, ...trial, edge], lookup);
+	const problems = findCombinationEdgeProblems([...site.edges, ...trial, edge], lookup);
 	if (problems.length > 0) return { ok: false, message: problems.join('\n') };
 	writeTrialFile(dir, EDGES_FILE, [...trial, edge]);
 	return { ok: true, value: { edge } };
@@ -165,7 +163,7 @@ function buildArticle(
 	}
 
 	const lookupNode = createSprigNodeLookup(nodesWithTrial(dir));
-	const lookupEdge = createCombinationEdgeLookup([...edgeData, ...readTrialEdges(dir)]);
+	const lookupEdge = createCombinationEdgeLookup([...site.edges, ...readTrialEdges(dir)]);
 
 	const nodePins: { id: string; version: number }[] = [];
 	for (const item of order) {
@@ -203,7 +201,7 @@ export function createArticle(
 ): Outcome<{ article: Arrangement }> {
 	const { dir = trialDir() } = options;
 	const trial = readTrialArrangements(dir);
-	const others = [...(arrangementData as Arrangement[]), ...trial];
+	const others = [...site.arrangements, ...trial];
 	const built = buildArticle(nextId('article', others), input, others, dir);
 	if (!built.ok) return built;
 	writeTrialFile(dir, ARRANGEMENTS_FILE, [...trial, built.value.article]);
@@ -224,7 +222,7 @@ export function updateArticle(
 	const trial = readTrialArrangements(dir);
 	const current = trial.find((article) => article.id === id);
 	if (current === undefined) {
-		const isSample = (arrangementData as Arrangement[]).some((article) => article.id === id);
+		const isSample = site.arrangements.some((article) => article.id === id);
 		return {
 			ok: false,
 			message: isSample
@@ -243,10 +241,7 @@ export function updateArticle(
 		edgeIds: changes.edgeIds ?? current.skeleton.edges.map((pin) => pin.id),
 		showGraph: changes.showGraph ?? current.showGraph
 	};
-	const others = [
-		...(arrangementData as Arrangement[]),
-		...trial.filter((article) => article.id !== id)
-	];
+	const others = [...site.arrangements, ...trial.filter((article) => article.id !== id)];
 	const built = buildArticle(id, input, others, dir);
 	if (!built.ok) return built;
 	writeTrialFile(

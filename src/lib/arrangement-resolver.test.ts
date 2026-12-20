@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import type { Arrangement } from './arrangement';
 import { MissingArrangementNodeError, resolveArrangement } from './arrangement-resolver';
-import sampleArrangements from './data/arrangements.json';
-import sampleNodes from './data/sprig-nodes.json';
+import sampleArrangements from './data/sample/arrangements.json';
+import sampleNodes from './data/sample/sprig-nodes.json';
 import { makeNode } from './sprig-node.fixture';
 import { createSprigNodeLookup } from './sprig-node-lookup';
 
