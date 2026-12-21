@@ -182,14 +182,17 @@ export function createAnimationLayer(glyphs: readonly Glyph[]): HTMLElement {
 	const layer = document.createElement('div');
 	layer.setAttribute('aria-hidden', 'true');
 	layer.dataset.animationLayer = '';
-	// ページの左上に、大きさのない箱を置き、文字はそこからの座標で並べる。
-	// 箱に大きさがないので、ページの高さやスクロールの量を変えない。
+	// ページの左上に、ページと同じ大きさの箱を置き、文字はそこからの座標で並べる。
+	// 字がページの外へ動いても、ページの高さやスクロールの量を変えないように、箱の外は切り取る
+	// (`overflow: clip` は、`hidden` と違って、箱をスクロールできる領域にしない)。
+	const page = document.documentElement;
 	Object.assign(layer.style, {
 		position: 'absolute',
 		top: '0',
 		left: '0',
-		width: '0',
-		height: '0',
+		width: `${page.scrollWidth}px`,
+		height: `${page.scrollHeight}px`,
+		overflow: 'clip',
 		pointerEvents: 'none',
 		userSelect: 'none'
 	});
@@ -266,4 +269,24 @@ export function measureOffsets(
 		maxY = Math.max(maxY, Math.abs(rect.top + window.scrollY - glyph.y));
 	});
 	return { maxX, maxY };
+}
+
+/** 紙面から作った Animation Layer と、その元の計測。 */
+export interface Replica {
+	readonly layer: HTMLElement;
+	readonly glyphs: readonly Glyph[];
+	/** 前後の字に合わせて切り抜いた字の数。 */
+	readonly contextual: number;
+}
+
+/**
+ * 紙面(`root`)を計測し、Animation Layer を作って `parent` に加え、元の紙面と見比べて直す。
+ * Content Layer は、隠していても(`visibility: hidden`)組版が残るので、そのまま計測できる。
+ */
+export function mountReplica(root: Element, parent: HTMLElement = document.body): Replica {
+	const glyphs = captureGlyphs(root);
+	const layer = createAnimationLayer(glyphs);
+	parent.appendChild(layer);
+	const contextual = settleAnimationLayer(layer, glyphs);
+	return { layer, glyphs, contextual };
 }
