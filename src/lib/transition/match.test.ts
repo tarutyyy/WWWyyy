@@ -323,3 +323,163 @@ describe('planUnits(比べるための切り替え)', () => {
 		expect(plan.removed).toEqual([0]);
 	});
 });
+
+describe('planUnits(PoC 04 の切り替え)', () => {
+	/** 段落 `block` を 1 行に並べる。`keyword` の位置の字だけを動かす。 */
+	function sentence(text: string, block: number, y: number, keyword = ''): MatchGlyph[] {
+		const mask = keywordMask(text, keyword === '' ? [] : [keyword]);
+		return [...text].map((key, index) => ({ key, x: index * 10, y, block, movable: mask[index] }));
+	}
+	const base = {
+		unit: 'block' as const,
+		leftover: 'push' as const,
+		order: 'sequential' as const,
+		scope: 'region' as const,
+		timing: () => ({ move: 100, stagger: 10, pace: 5 }),
+		appear: 50
+	};
+
+	test('見えている範囲の外の区切りは、始めた瞬間に組み上がり、旧の字を使わない', () => {
+		const from = [
+			...sentence('紙面と文字', 0, 0, '文字'),
+			...sentence('文字の紙面', 1, 300, '文字')
+		];
+		const to = [
+			...sentence('外の文字', 0, 0, '文字'),
+			...sentence('紙面の文字', 1, 300, '文字'),
+			...sentence('下の紙面', 2, 600, '紙面')
+		];
+		// 見えているのは、2 つ目の段落だけ
+		const plan = planUnits(from, to, { ...base, focus: { top: 300, bottom: 600 } });
+		expect(plan.units).toEqual([
+			{ y: 0, start: 0, end: 0 },
+			{ y: 300, start: 0, end: 110 },
+			{ y: 600, start: 0, end: 0 }
+		]);
+		// 2 つ目の段落の「文字」だけが、旧の字から来る(いちばん近い、旧の 2 つ目の段落の「文字」。旧の 1 つ目の「文字」は使わない)
+		expect(plan.pairs).toEqual([
+			[5, 7],
+			[6, 8]
+		]);
+		// 範囲の外の段落の字は、どれも始めた瞬間に現れる
+		for (const j of [0, 1, 2, 3, 9, 10, 11, 12])
+			expect(plan.added).toContainEqual({ index: j, start: 0, end: 0 });
+		expect(plan.pairs.length + plan.removed.length).toBe(from.length);
+		expect(plan.pairs.length + plan.added.length).toBe(to.length);
+	});
+
+	test('見えている範囲の最初の区切りが、最初の区切りの速さで組まれる', () => {
+		const to = [...sentence('一の文字', 0, 0, '文字'), ...sentence('二の文字', 1, 300, '文字')];
+		const plan = planUnits(to, to, {
+			...base,
+			timing: (index) => ({ move: index === 0 ? 400 : 100, stagger: 0 }),
+			focus: { top: 300, bottom: 600 }
+		});
+		expect(plan.units[1]).toEqual({ y: 300, start: 0, end: 400 });
+	});
+
+	test('動かす字のない区切りは、待たずに、現れるだけにできる', () => {
+		const from = sentence('文字', 0, 0, '文字');
+		const to = [...sentence('何もない', 0, 0), ...sentence('文字', 1, 30, '文字')];
+		const waiting = planUnits(from, to, base);
+		const skipping = planUnits(from, to, { ...base, skipEmpty: true });
+		expect(waiting.units.map(({ start, end }) => [start, end])).toEqual([
+			[0, 100],
+			[100, 210]
+		]);
+		expect(skipping.units.map(({ start, end }) => [start, end])).toEqual([
+			[0, 0],
+			[0, 110]
+		]);
+		// 待たない区切りの字は、始めから現れ始める
+		expect(skipping.added).toContainEqual({ index: 0, start: 0, end: 50 });
+	});
+
+	test('待たずに済ませる区切りでも、字の移動は、時刻の順に並ぶ(次の区切りの動きと重ならない)', () => {
+		// 1 つ目の段落にはキーワードがなく、そこにいる旧の「文字」は、押し出されてから、2 つ目の段落で使われる
+		const from = sentence('文字', 0, 0, '文字');
+		const to = [...sentence('何もない', 0, 0), ...sentence('文字', 1, 30, '文字')];
+		const plan = planUnits(from, to, { ...base, skipEmpty: true });
+		expect(plan.pushed).toBe(2);
+		for (const path of plan.steps) {
+			for (const [a, b] of path.slice(1).map((step, n) => [path[n], step])) {
+				expect(a.start).toBeLessThanOrEqual(a.end);
+				expect(a.end).toBeLessThanOrEqual(b.start);
+			}
+		}
+		// 押し出しは、待たない区切りの中で、その場で移る
+		expect(plan.steps[0][0]).toEqual({ start: 0, end: 0, x: 0, y: 30 });
+	});
+
+	test("'glyph' では、読む順に 1 字ずつ番が来る。動かす字は、自分の番に動き出す", () => {
+		const to = sentence('紙面の文字', 0, 0, '文字');
+		const plan = planUnits(to, to, { ...base, reveal: 'glyph' });
+		// 番は 5 ms おき。「紙面の」は現れ、「文字」は動く
+		expect(plan.added.slice(0, 3)).toEqual([
+			{ index: 0, start: 0, end: 50 },
+			{ index: 1, start: 5, end: 55 },
+			{ index: 2, start: 10, end: 60 }
+		]);
+		expect(plan.steps[3]).toEqual([{ start: 15, end: 115, x: 30, y: 0 }]);
+		expect(plan.steps[4]).toEqual([{ start: 20, end: 120, x: 40, y: 0 }]);
+		expect(plan.units).toEqual([{ y: 0, start: 0, end: 120 }]);
+	});
+
+	test("'row' では、1 行ずつ番が来る。行の中の動かす字は、行の番から少しずつ重ねて動く", () => {
+		// 1 行目「紙面の」、2 行目「文字だ」
+		const to = [...sentence('紙面の', 0, 0, '紙面'), ...sentence('文字だ', 0, 30, '文字')];
+		const plan = planUnits(to, to, {
+			...base,
+			reveal: 'row',
+			timing: () => ({ move: 100, stagger: 10, pace: 200 })
+		});
+		expect(plan.steps[0]).toEqual([{ start: 0, end: 100, x: 0, y: 0 }]);
+		expect(plan.steps[1]).toEqual([{ start: 10, end: 110, x: 10, y: 0 }]);
+		expect(plan.steps[3]).toEqual([{ start: 200, end: 300, x: 0, y: 30 }]);
+		expect(plan.added).toEqual([
+			{ index: 2, start: 0, end: 50 },
+			{ index: 5, start: 200, end: 250 }
+		]);
+		expect(plan.units).toEqual([{ y: 0, start: 0, end: 310 }]);
+	});
+
+	for (const reveal of ['row', 'glyph'] as const) {
+		test(`${reveal}: 確定した段落には、どの字も入らず、どの字も出ていかない`, () => {
+			const paragraph = (text: string, block: number, top: number) =>
+				[...text].map((key, index) => ({
+					key,
+					x: (index % 3) * 10,
+					y: top + Math.floor(index / 3) * 30,
+					block
+				}));
+			const from = [
+				...paragraph('あいうえおかきくけ', 0, 0),
+				...paragraph('さしすせそ', 1, 90),
+				...paragraph('たちつてと', 2, 150)
+			];
+			const to = [
+				...paragraph('さしすあいう', 0, 0),
+				...paragraph('たちつてとかき', 1, 60),
+				...paragraph('えおくけせそ', 2, 150)
+			];
+			const plan = planUnits(from, to, {
+				...base,
+				reveal,
+				timing: (index) =>
+					index === 0 ? { move: 400, stagger: 60, pace: 80 } : { move: 200, stagger: 30, pace: 40 }
+			});
+			const finalOf = new Map(plan.pairs.map(([i, j]) => [i, to[j]]));
+			for (let t = 0; t <= plan.total; t += 10) {
+				const current = plan.units.find((unit) => t < unit.end) ?? plan.units.at(-1)!;
+				plan.steps.forEach((path, i) => {
+					if (path.length === 0) return;
+					const { y } = positionAt(plan, from, i, t);
+					if (path.at(-1)!.end <= t) expect(y).toBe(finalOf.get(i)!.y);
+					else expect(y).toBeGreaterThanOrEqual(current.y - 1e-9);
+				});
+			}
+			expect(plan.pairs.length + plan.removed.length).toBe(from.length);
+			expect(plan.pairs.length + plan.added.length).toBe(to.length);
+		});
+	}
+});
