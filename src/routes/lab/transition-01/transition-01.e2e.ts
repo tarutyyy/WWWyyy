@@ -7,6 +7,9 @@ import { expect, test, type Page } from '@playwright/test';
 
 const viewports = [
 	{ name: 'デスクトップ', width: 1280, height: 800, deviceScaleFactor: 1 },
+	// 画面の拡大率が 125%・150% のとき(Windows や Linux の画面で多い)。倍率が整数でないと、差が出やすい。
+	{ name: 'デスクトップ 125%', width: 942, height: 700, deviceScaleFactor: 1.25 },
+	{ name: 'デスクトップ 150%', width: 1280, height: 800, deviceScaleFactor: 1.5 },
 	{ name: 'モバイル', width: 375, height: 812, deviceScaleFactor: 2 }
 ] as const;
 
@@ -107,3 +110,24 @@ for (const viewport of viewports) {
 		await context.close();
 	});
 }
+
+test('画面の幅が変わり、紙面の位置だけが変わっても、複製は元の文字に重なる', async ({ page }) => {
+	// 紙面の幅は最大 34em なので、広い画面では、幅を変えても紙面の大きさは変わらず、位置だけが変わる。
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await page.goto('/lab/transition-01');
+	await expect(page.locator('.controls')).not.toHaveAttribute('data-glyphs', '0');
+	await page.setViewportSize({ width: 1000, height: 800 });
+
+	// 見出しの最初の字と、複製の最初の字の位置を比べる
+	const gap = () =>
+		page.evaluate(() => {
+			const text = document.querySelector('main h1')!.firstChild!;
+			const range = document.createRange();
+			range.setStart(text, 0);
+			range.setEnd(text, 1);
+			const original = range.getBoundingClientRect();
+			const replica = document.querySelector('[data-glyph]')!.getBoundingClientRect();
+			return Math.max(Math.abs(original.left - replica.left), Math.abs(original.top - replica.top));
+		});
+	await expect.poll(gap).toBeLessThan(0.01);
+});

@@ -33,10 +33,24 @@
 
 	// Animation Layer の要素。Svelte の外(`document.body`)に置くので、リアクティブにはしない。
 	let layer: HTMLElement | undefined;
+	// 複製を作ったときの、紙面(main)の位置と大きさ。変わったら作り直す。
+	let placedAt = '';
+
+	/** 紙面の、ページの左上からの位置と大きさ。 */
+	function placement(element: HTMLElement) {
+		const rect = element.getBoundingClientRect();
+		return [rect.left + window.scrollX, rect.top + window.scrollY, rect.width, rect.height].join();
+	}
+
+	/** 紙面の位置か大きさが、複製を作ったときと違えば、作り直す。 */
+	function refresh() {
+		if (root !== undefined && placement(root) !== placedAt) rebuild();
+	}
 
 	function rebuild() {
 		if (root === undefined) return;
 		layer?.remove();
+		placedAt = placement(root);
 		// Content Layer は、隠していても(`visibility: hidden`)組版が残るので、そのまま計測できる。
 		const glyphs = captureGlyphs(root);
 		layer = createAnimationLayer(glyphs);
@@ -63,20 +77,25 @@
 	}
 
 	// 書体の読み込みを待ってから複製する(読み込みの前後で、字形と座標が変わるため)。
-	// 紙面(main)の大きさが変わると組版が変わるので、作り直す。画面の高さだけが変わったときは、
-	// 紙面は変わらないので、作り直さない(window の resize ではなく、ResizeObserver で紙面を見る)。
-	// `observe` を始めると、最初に一度呼ばれるので、それが最初の複製になる。
+	// 紙面(main)の位置か大きさが変わると、文字の座標が変わるので、作り直す。
+	// - 大きさの変化は ResizeObserver で見る。`observe` を始めると最初に一度呼ばれ、それが最初の複製になる。
+	// - 位置の変化は、画面の resize で見る。紙面の幅は最大 34em なので、広い画面では、画面の幅が変わっても
+	//   紙面の大きさは変わらず、中央に寄せる左右の余白(位置)だけが変わる。
+	// 画面の高さだけが変わったとき(紙面の位置も大きさも同じ)は、作り直さない。
 	$effect(() => {
 		if (root === undefined) return;
 		const target = root;
 		let cancelled = false;
-		const observer = new ResizeObserver(() => rebuild());
+		const observer = new ResizeObserver(refresh);
 		void document.fonts.ready.then(() => {
 			if (!cancelled) observer.observe(target);
 		});
+		window.addEventListener('resize', refresh);
 		return () => {
 			cancelled = true;
 			observer.disconnect();
+			window.removeEventListener('resize', refresh);
+			placedAt = '';
 			layer?.remove();
 			layer = undefined;
 			target.style.visibility = '';
