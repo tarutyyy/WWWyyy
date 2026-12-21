@@ -1,0 +1,269 @@
+// 文字遷移エンジンの検証(PoC 01 — 紙面の完全な複製)。
+//
+// Content Layer(通常の DOM の紙面)の文字を 1 字ずつ計測し(Capture)、
+// Animation Layer に、同じ座標・同じ見た目の文字として並べ直す(複製)。
+// 文字はまだ動かさない。PoC 02 以降で、ここで作った 1 字ずつの要素を Web Animations API で動かす。
+//
+// Svelte には依存しない。DOM の API(Range、getComputedStyle)だけを使う。
+
+/**
+ * 1 行の中の、1 つのテキストノードの文字の並び。ブラウザは、この並びをまとめて組む(字形を選ぶ)。
+ * 座標は、ページの左上を原点とする(スクロールしても変わらない)。
+ */
+export interface Run {
+	/** 並びの文字列。最初の字から最後の字まで(間の空白を含む)。 */
+	readonly text: string;
+	readonly x: number;
+	readonly y: number;
+	readonly width: number;
+	readonly height: number;
+	/** 文字を含む要素の、見た目に関わる計算済みのスタイル。 */
+	readonly style: Readonly<Record<string, string>>;
+	/** 下線などの装飾。祖先の要素(`a` など)から伝わるものを含む。なければ null。 */
+	readonly decoration: Readonly<Record<string, string>> | null;
+}
+
+/** 計測した 1 字。 */
+export interface Glyph {
+	/** 書記素(見た目の 1 字)。結合文字や異体字セレクタを含むことがある。 */
+	readonly text: string;
+	readonly x: number;
+	readonly y: number;
+	/** 送り幅(次の字までの幅。字間を含む)。 */
+	readonly width: number;
+	readonly height: number;
+	readonly run: Run;
+	/** 並びの文字列の中での、この字の位置(UTF-16 の位置)。 */
+	readonly index: number;
+}
+
+/**
+ * 複製に写すスタイル。字形と色に関わるものだけを写す。
+ * 位置は計測した座標で決めるので、行間・字下げ・行揃えなどの配置のスタイルは写さない。
+ */
+const glyphProperties = [
+	'font-family',
+	'font-size',
+	'font-weight',
+	'font-style',
+	'font-stretch',
+	'font-variant',
+	'font-feature-settings',
+	'font-variation-settings',
+	'font-kerning',
+	'font-optical-sizing',
+	'letter-spacing',
+	'text-spacing-trim',
+	'text-autospace',
+	'color',
+	'text-rendering',
+	'-webkit-font-smoothing'
+] as const;
+
+const decorationProperties = [
+	'text-decoration-line',
+	'text-decoration-style',
+	'text-decoration-color',
+	'text-decoration-thickness',
+	'text-underline-offset',
+	'text-underline-position'
+] as const;
+
+const segmenter = new Intl.Segmenter('ja', { granularity: 'grapheme' });
+
+function pick(style: CSSStyleDeclaration, properties: readonly string[]): Record<string, string> {
+	return Object.fromEntries(
+		properties.map((property) => [property, style.getPropertyValue(property)])
+	);
+}
+
+/**
+ * 要素の中のテキストを 1 字ずつ計測する。空白は、描く墨がないので、字としては計測しない。
+ * 見えない要素(`display: none` など)の文字は、矩形がないので、含まれない。
+ */
+export function captureGlyphs(root: Element): Glyph[] {
+	const glyphs: Glyph[] = [];
+	const range = document.createRange();
+	const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+	for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+		const text = node as Text;
+		const parent = text.parentElement;
+		if (parent === null) continue;
+		const style = pick(getComputedStyle(parent), glyphProperties);
+		const decorated = findDecoratedAncestor(parent, root);
+		const decoration = decorated && pick(getComputedStyle(decorated), decorationProperties);
+
+		// まず 1 字ずつ測り、同じ行(上端が同じ)の字を、1 つの並びにまとめる。
+		type Measured = { segment: string; index: number; rect: DOMRect };
+		const lines: Measured[][] = [];
+		for (const { segment, index } of segmenter.segment(text.data)) {
+			if (/^\s+$/u.test(segment)) continue;
+			range.setStart(text, index);
+			range.setEnd(text, index + segment.length);
+			// 1 字の矩形は、ふつうは 1 つ。念のため最初の矩形を使う。
+			const rect = range.getClientRects()[0];
+			if (rect === undefined) continue;
+			const line = lines.at(-1);
+			if (line !== undefined && Math.abs(line[0].rect.top - rect.top) < 0.5)
+				line.push({ segment, index, rect });
+			else lines.push([{ segment, index, rect }]);
+		}
+
+		for (const line of lines) {
+			const first = line[0];
+			const last = line[line.length - 1];
+			const run: Run = {
+				text: text.data.slice(first.index, last.index + last.segment.length),
+				x: first.rect.left + window.scrollX,
+				y: first.rect.top + window.scrollY,
+				width: last.rect.right - first.rect.left,
+				height: first.rect.height,
+				style,
+				decoration
+			};
+			for (const { segment, index, rect } of line) {
+				glyphs.push({
+					text: segment,
+					x: rect.left + window.scrollX,
+					y: rect.top + window.scrollY,
+					width: rect.width,
+					height: rect.height,
+					run,
+					index: index - first.index
+				});
+			}
+		}
+	}
+	return glyphs;
+}
+
+function findDecoratedAncestor(element: Element, root: Element): Element | null {
+	for (let current: Element | null = element; current !== null; current = current.parentElement) {
+		if (getComputedStyle(current).textDecorationLine !== 'none') return current;
+		if (current === root) break;
+	}
+	return null;
+}
+
+/** 文字を置く要素を作る。位置は、ページの左上からの座標。 */
+function place(
+	text: string,
+	x: number,
+	y: number,
+	height: number,
+	style: Readonly<Record<string, string>>
+) {
+	const span = document.createElement('span');
+	span.textContent = text;
+	for (const [property, value] of Object.entries(style)) {
+		span.style.setProperty(property, value);
+	}
+	// 行の高さを、計測した文字の矩形の高さ(字面の上端から下端まで)に合わせる。
+	// こうすると、行間の余白(half-leading)が 0 になり、箱の上端が、元の文字の矩形の上端と揃う。
+	Object.assign(span.style, {
+		position: 'absolute',
+		left: `${x}px`,
+		top: `${y}px`,
+		lineHeight: `${height}px`,
+		whiteSpace: 'pre'
+	});
+	return span;
+}
+
+/** 1 字の送り幅が、元の紙面と、これだけ以上違えば、前後の字の影響を受けていると見なす。 */
+const widthTolerance = 0.05;
+
+/**
+ * 計測した文字を、1 字ずつ絶対配置した Animation Layer を作る。
+ * 支援技術からは隠す(Content Layer の文章を、二重に読み上げさせないため)。
+ * 呼び出し側が、`document.body` などに加える(加えた後に `settleAnimationLayer` を呼ぶ)。
+ */
+export function createAnimationLayer(glyphs: readonly Glyph[]): HTMLElement {
+	const layer = document.createElement('div');
+	layer.setAttribute('aria-hidden', 'true');
+	layer.dataset.animationLayer = '';
+	// ページの左上に、大きさのない箱を置き、文字はそこからの座標で並べる。
+	// 箱に大きさがないので、ページの高さやスクロールの量を変えない。
+	Object.assign(layer.style, {
+		position: 'absolute',
+		top: '0',
+		left: '0',
+		width: '0',
+		height: '0',
+		pointerEvents: 'none',
+		userSelect: 'none'
+	});
+
+	// 下線は、字ごとに引くと継ぎ目ができるので、並びごとに 1 本で引く(字は透明にして、下線だけを見せる)。
+	const runs = new Set(glyphs.map((glyph) => glyph.run));
+	for (const run of runs) {
+		if (run.decoration === null) continue;
+		const underline = place(run.text, run.x, run.y, run.height, {
+			...run.style,
+			...run.decoration,
+			color: 'transparent'
+		});
+		underline.dataset.decoration = '';
+		layer.appendChild(underline);
+	}
+
+	for (const glyph of glyphs) {
+		const span = place(glyph.text, glyph.x, glyph.y, glyph.height, glyph.run.style);
+		span.dataset.glyph = '';
+		layer.appendChild(span);
+	}
+	return layer;
+}
+
+/**
+ * 文書に加えた Animation Layer の字を、元の紙面と見比べて直す。直した字の数を返す。
+ *
+ * ブラウザは、前後の字を見て字形を変えることがある(続く約物の間を半角に詰める、
+ * 「——」を前後の字に合わせた幅にする、など)。1 字だけを切り離して置くと、その変化がなくなる。
+ * そこで、1 字だけで置いた送り幅が元と違う字は、その字を含む並び全体を置き、その字の部分だけを切り抜いて見せる。
+ * 切り抜いても、要素は 1 字ごとに分かれたままなので、PoC 02 以降で 1 字ずつ動かせる。
+ */
+export function settleAnimationLayer(layer: HTMLElement, glyphs: readonly Glyph[]): number {
+	const spans = [...layer.querySelectorAll<HTMLElement>('[data-glyph]')];
+	// 先にすべての幅を読んでから書き換える(読み書きを交互にすると、そのたびに組版をやり直すため)。
+	const widths = spans.map((span) => span.getBoundingClientRect().width);
+	let contextual = 0;
+	spans.forEach((span, index) => {
+		const glyph = glyphs[index];
+		if (glyph === undefined || Math.abs(widths[index] - glyph.width) < widthTolerance) return;
+		const { run } = glyph;
+		const left = glyph.x - run.x;
+		const right = run.width - left - glyph.width;
+		span.textContent = run.text;
+		span.style.left = `${run.x}px`;
+		// 横は、その字の送り幅で切り抜く。縦は、はみ出す墨(字面の外の部分)を切らないように、広めに取る。
+		span.style.clipPath = `inset(-1em ${right}px -1em ${left}px)`;
+		span.dataset.contextual = '';
+		contextual++;
+	});
+	return contextual;
+}
+
+/** Animation Layer の各文字が、元の文字から、どれだけずれて描かれたか(検証用)。複製の字を、Range で測り直す。 */
+export function measureOffsets(
+	layer: HTMLElement,
+	glyphs: readonly Glyph[]
+): { maxX: number; maxY: number } {
+	const range = document.createRange();
+	let maxX = 0;
+	let maxY = 0;
+	layer.querySelectorAll<HTMLElement>('[data-glyph]').forEach((span, index) => {
+		const glyph = glyphs[index];
+		const text = span.firstChild;
+		if (glyph === undefined || text === null) return;
+		// 切り抜いた字は、要素の中に並び全体があるので、その字の位置を測る。
+		const start = span.dataset.contextual === undefined ? 0 : glyph.index;
+		range.setStart(text, start);
+		range.setEnd(text, start + glyph.text.length);
+		const rect = range.getClientRects()[0];
+		if (rect === undefined) return;
+		maxX = Math.max(maxX, Math.abs(rect.left + window.scrollX - glyph.x));
+		maxY = Math.max(maxY, Math.abs(rect.top + window.scrollY - glyph.y));
+	});
+	return { maxX, maxY };
+}
