@@ -21,6 +21,11 @@ export interface Run {
 	readonly style: Readonly<Record<string, string>>;
 	/** 下線などの装飾。祖先の要素(`a` など)から伝わるものを含む。なければ null。 */
 	readonly decoration: Readonly<Record<string, string>> | null;
+	/** 文字を含む要素(テキストノードの親)。段落ごとにまとめるときなどに使う。 */
+	readonly element: Element;
+	/** 並びを含むテキストノードと、その中での並びの始まりの位置(UTF-16 の位置)。語を探すときなどに使う。 */
+	readonly node: Text;
+	readonly start: number;
 }
 
 /** 計測した 1 字。 */
@@ -119,7 +124,10 @@ export function captureGlyphs(root: Element): Glyph[] {
 				width: last.rect.right - first.rect.left,
 				height: first.rect.height,
 				style,
-				decoration
+				decoration,
+				element: parent,
+				node: text,
+				start: first.index
 			};
 			for (const { segment, index, rect } of line) {
 				glyphs.push({

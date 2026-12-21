@@ -17,7 +17,7 @@
 		showing: 'content' | 'animation';
 		/** 確認用。複製を赤で表示する。 */
 		tint?: boolean;
-		/** 複製を作り直すたびに呼ばれる(前の複製は、もう文書から外れている)。 */
+		/** 複製を作り直すたびに呼ばれる(前の複製は、もう文書から外れている)。文章が変わったときも作り直す。 */
 		onreplica?: (replica: Replica) => void;
 	};
 
@@ -40,6 +40,22 @@
 	/** 紙面の位置か大きさが、複製を作ったときと違えば、作り直す。 */
 	function refresh() {
 		if (root !== undefined && placement(root) !== placedAt) rebuild();
+	}
+
+	/** 大きさや位置の変化が、これだけ続けて止まってから、作り直す(ミリ秒)。 */
+	const settleDelay = 200;
+	let settleTimer: ReturnType<typeof setTimeout> | undefined;
+
+	/**
+	 * 大きさや位置の変化を受け取る。最初の複製はすぐに作り、その後の変化は、落ち着くまで待ってから見る。
+	 * 画面の端をつまんで大きさを変えている間は、変化が続けて起きるので、そのたびには作り直さない。
+	 * また、一瞬だけ大きさが変わって元に戻ったとき(e2e の、ページ全体のスクリーンショットを撮るときなど)は、
+	 * 作り直さずに済む(動いている途中の組み替えを、止めずに済む)。
+	 */
+	function onresize() {
+		if (placedAt === '') return refresh();
+		clearTimeout(settleTimer);
+		settleTimer = setTimeout(refresh, settleDelay);
 	}
 
 	function rebuild() {
@@ -67,28 +83,51 @@
 	// 書体の読み込みを待ってから複製する(読み込みの前後で、字形と座標が変わるため)。
 	// 紙面(main)の位置か大きさが変わると、文字の座標が変わるので、作り直す。
 	// - 大きさの変化は ResizeObserver で見る。`observe` を始めると最初に一度呼ばれ、それが最初の複製になる。
+	// - その後の変化は、落ち着いてから見る(`onresize`)。
 	// - 位置の変化は、画面の resize で見る。紙面の幅は最大 34em なので、広い画面では、画面の幅が変わっても
 	//   紙面の大きさは変わらず、中央に寄せる左右の余白(位置)だけが変わる。
+	// - ページ(html)の大きさの変化も見る。ページが画面より高くなってスクロールバーが出ると、画面の大きさは同じでも、
+	//   ページの幅が狭まり、紙面が横にずれる(紙面の大きさは変わらないので、紙面だけを見ていると気づけない)。
 	// 画面の高さだけが変わったとき(紙面の位置も大きさも同じ)は、作り直さない。
 	$effect(() => {
 		if (root === undefined) return;
 		const target = root;
+		const page = document.documentElement;
 		let cancelled = false;
-		const observer = new ResizeObserver(refresh);
+		const observer = new ResizeObserver(onresize);
 		void document.fonts.ready.then(() => {
-			if (!cancelled) observer.observe(target);
+			if (cancelled) return;
+			observer.observe(target);
+			observer.observe(page);
 		});
-		window.addEventListener('resize', refresh);
+		window.addEventListener('resize', onresize);
+		// スクロールバーの場所を、いつも空けておく。組み替えの途中に、ページの高さが変わってスクロールバーが出ても、
+		// 紙面が横にずれないようにするため(ずれると、動いている字の行き先が合わなくなる)。
+		// 試作ページの間だけ設定し、離れるときに戻す。
+		const gutter = page.style.scrollbarGutter;
+		page.style.scrollbarGutter = 'stable';
 		return () => {
 			cancelled = true;
 			observer.disconnect();
-			window.removeEventListener('resize', refresh);
+			window.removeEventListener('resize', onresize);
+			page.style.scrollbarGutter = gutter;
+			clearTimeout(settleTimer);
 			placedAt = '';
 			layer?.remove();
 			layer = undefined;
 			target.style.visibility = '';
 			delete document.documentElement.dataset.layer;
 		};
+	});
+
+	// 文章が変わったら、作り直す(紙面の大きさが同じままなら、ResizeObserver は呼ばれないため)。
+	// `$effect` は、DOM が新しい文章に書き換わった後に動く。最初の複製を作る前(書体の読み込み待ち)は、何もしない。
+	$effect(() => {
+		void title;
+		void paragraphs;
+		untrack(() => {
+			if (placedAt !== '') rebuild();
+		});
 	});
 
 	$effect(apply);

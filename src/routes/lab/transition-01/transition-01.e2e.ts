@@ -71,3 +71,27 @@ test('画面の幅が変わり、紙面の位置だけが変わっても、複�
 		});
 	await expect.poll(gap).toBeLessThan(0.01);
 });
+
+test('ページの幅だけが狭まり(スクロールバーが出たときなど)、紙面が横にずれても、複製は元の文字に重なる', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await page.goto('/lab/transition-01');
+	await expect(page.locator('.controls')).not.toHaveAttribute('data-glyphs', '0');
+	// スクロールバーの場所は、いつも空けてある(組み替えの途中で、紙面がずれないように)
+	await expect(page.locator('html')).toHaveCSS('scrollbar-gutter', 'stable');
+	// スクロールバーが出たときと同じように、画面の大きさは変えずに、ページの幅だけを 15 px 狭める
+	await page.evaluate(() => (document.documentElement.style.width = 'calc(100% - 15px)'));
+
+	const gap = () =>
+		page.evaluate(() => {
+			const text = document.querySelector('main h1')!.firstChild!;
+			const range = document.createRange();
+			range.setStart(text, 0);
+			range.setEnd(text, 1);
+			const original = range.getBoundingClientRect();
+			const replica = document.querySelector('[data-glyph]')!.getBoundingClientRect();
+			return Math.max(Math.abs(original.left - replica.left), Math.abs(original.top - replica.top));
+		});
+	await expect.poll(gap).toBeLessThan(0.01);
+});
