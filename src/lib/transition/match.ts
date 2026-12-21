@@ -19,6 +19,10 @@
 // - `order: 'parallel'`: すべての区切りを同時に始める(領域は狭めない)。
 // - `scope: 'block'`: 字は、対になる旧の段落(`pairBlocks`)からだけ取ってくる。
 // - `MatchGlyph.movable`: 動かさない字は、旧の紙面ではすぐに消え、新の紙面では、その場で現れる(見出しとキーワードだけを動かす)。
+// PoC 04 で足した切り替え(書かなければ、PoC 03 と同じ動き):
+// - `focus`: 見えている範囲に掛かる区切りだけを、上から順に組む。範囲の外の区切りは、始めた瞬間に組み上がる。
+// - `skipEmpty`: 動かす字のない区切りは、待たずに、現れるだけにする。
+// - `reveal`: 動かさない字の現れ方(区切りごとにまとめて / 1 行ずつ / 1 字ずつ)。
 // 計画は、DOM に依存しない純粋な処理にして、単体テストで確かめる。実際に動かすのは `animatePlan`(Web Animations API)。
 
 import type { Glyph } from './replica.ts';
@@ -121,6 +125,14 @@ export type Order = 'sequential' | 'parallel';
 /** 字を取ってくる範囲。'region' は、まだ確定していない領域のどこからでも。'block' は、対になる旧の段落からだけ。 */
 export type Scope = 'region' | 'block';
 
+/**
+ * 区切りの中の、字の番の決め方。
+ * - 'unit': 動かす字が、読む順に少しずつ重ねて動き、動かさない字は、区切りの終わりにまとめて現れる(PoC 03)。
+ * - 'row': 1 行ずつ、`pace` ミリ秒おきに番が来る。行の動かさない字は、その行の番に現れ、動かす字は、その行の番から少しずつ重ねて動く。
+ * - 'glyph': 読む順に 1 字ずつ、`pace` ミリ秒おきに番が来る。動かさない字は現れ、動かす字は動き出す。
+ */
+export type Reveal = 'unit' | 'row' | 'glyph';
+
 export interface PlanOptions {
 	readonly unit: UnitKind;
 	readonly leftover: Leftover;
@@ -128,8 +140,20 @@ export interface PlanOptions {
 	readonly scope: Scope;
 	/** 上から `index` 番目(0 から数える)の区切りの、字の動かし方。 */
 	readonly timing: (index: number) => UnitTiming;
-	/** 現れる字(と下線)が、薄い状態から現れきるまでの時間(ミリ秒)。自分の番の終わりに、現れきる。 */
+	/**
+	 * 現れる字(と下線)が、薄い状態から現れきるまでの時間(ミリ秒)。'unit' では、自分の番の終わりに現れきる。
+	 * 'row' と 'glyph' では、自分の番に現れ始める。
+	 */
 	readonly appear: number;
+	/** 区切りの中の、字の番の決め方(書かなければ 'unit')。 */
+	readonly reveal?: Reveal;
+	/** 動かす字のない区切りを、待たずに済ませるか('unit' のときだけ。'row' と 'glyph' は、現れる時間だけかかる)。 */
+	readonly skipEmpty?: boolean;
+	/**
+	 * 見えている範囲(ページの上端からの px)。これに掛かる区切りだけを、上から順に組む(`timing` の番号も、この区切りだけで数える)。
+	 * 範囲の外の区切りは、旧の字を使わず、始めた瞬間に、新の字が現れる。書かなければ、すべての区切りを組む。
+	 */
+	readonly focus?: { readonly top: number; readonly bottom: number };
 }
 
 /** 1 つの区切りの中の、字の動かし方(ミリ秒)。 */
@@ -138,12 +162,15 @@ export interface UnitTiming {
 	readonly move: number;
 	/** 前の字が動き出してから、次の字が動き出すまでの時間。 */
 	readonly stagger: number;
+	/** 'row' と 'glyph' で、前の行(字)の番から、次の行(字)の番までの時間(書かなければ 0)。 */
+	readonly pace?: number;
 }
 
 /** 新の紙面の 1 つの区切りと、それを組む時間(ミリ秒。組み替えを始めてから)。 */
 export interface Unit {
 	/** 区切りの上端(その区切りの字の矩形の、いちばん上)。 */
 	readonly y: number;
+	/** 区切りを組み始める時刻と、組み上がる時刻。見えている範囲の外の区切りは、どちらも 0。 */
 	readonly start: number;
 	readonly end: number;
 }
@@ -218,6 +245,63 @@ function splitUnits(to: readonly MatchGlyph[], kind: UnitKind): { y: number; mem
 
 const isMovable = (glyph: MatchGlyph) => glyph.movable !== false;
 
+/** 区切りの中の、1 字の番(区切りを組み始めてからの時刻)。 */
+interface Slot {
+	readonly start: number;
+	readonly end: number;
+}
+
+/**
+ * 区切りの中の、字ごとの番と、区切りが組み上がるまでの時間を決める(`Reveal` を参照)。
+ * 動かす字の番は、動く時間。動かさない字の番は、現れる時間。
+ */
+function schedule(
+	to: readonly MatchGlyph[],
+	members: readonly number[],
+	timing: UnitTiming,
+	options: PlanOptions
+): { slots: Map<number, Slot>; duration: number } {
+	const { move, stagger } = timing;
+	const pace = timing.pace ?? 0;
+	const { appear } = options;
+	const slots = new Map<number, Slot>();
+	const reveal = options.reveal ?? 'unit';
+	if (reveal === 'unit') {
+		let n = 0;
+		for (const j of members) {
+			if (!isMovable(to[j])) continue;
+			slots.set(j, { start: n * stagger, end: n * stagger + move });
+			n++;
+		}
+		const duration = n > 0 ? (n - 1) * stagger + move : options.skipEmpty ? 0 : move;
+		// 動かさない字は、区切りの終わりに現れきる(待たないときは、始めから現れ始める)
+		const shown =
+			duration > 0
+				? { start: Math.max(0, duration - appear), end: duration }
+				: { start: 0, end: appear };
+		for (const j of members) if (!isMovable(to[j])) slots.set(j, shown);
+		return { slots, duration };
+	}
+	let row = -1;
+	let rowY = Number.NaN;
+	let inRow = 0;
+	members.forEach((j, k) => {
+		if (!(Math.abs(to[j].y - rowY) < rowTolerance)) {
+			row++;
+			rowY = to[j].y;
+			inRow = 0;
+		}
+		const turn = reveal === 'glyph' ? k * pace : row * pace;
+		if (isMovable(to[j])) {
+			const delay = reveal === 'glyph' ? 0 : inRow * stagger;
+			inRow++;
+			slots.set(j, { start: turn + delay, end: turn + delay + move });
+		} else slots.set(j, { start: turn, end: turn + appear });
+	});
+	const duration = Math.max(0, ...[...slots.values()].map((slot) => slot.end));
+	return { slots, duration };
+}
+
 /** 旧の紙面 `from` の字を使い回して、新の紙面 `to` を、1 区切りずつ組む計画を立てる。 */
 export function planUnits(
 	from: readonly MatchGlyph[],
@@ -226,15 +310,32 @@ export function planUnits(
 ): Plan {
 	const sequential = options.order === 'sequential';
 	const groups = splitUnits(to, options.unit);
-	const timings = groups.map((_, k) => options.timing(k));
+	// 見えている範囲に掛かる区切り(区切りの下端は、次の区切りの上端とする)
+	const { focus } = options;
+	const focused = groups.map(
+		(group, k) =>
+			focus === undefined || (group.y < focus.bottom && (groups[k + 1]?.y ?? Infinity) > focus.top)
+	);
 	const blockPairs = options.scope === 'block' ? pairBlocks(from, to) : undefined;
 	const units: Unit[] = [];
+	const schedules: ReturnType<typeof schedule>[] = [];
+	const timings: UnitTiming[] = [];
+	let index = 0;
+	let previousEnd = 0;
 	groups.forEach((group, k) => {
-		const start = sequential ? (units.at(-1)?.end ?? 0) : 0;
-		const { move, stagger } = timings[k];
-		// 動かす字だけが、順番に少しずつ重ねて動く。動かさない字は、区切りの終わりに現れる。
-		const moving = group.members.filter((j) => isMovable(to[j])).length;
-		units.push({ y: group.y, start, end: start + Math.max(0, moving - 1) * stagger + move });
+		if (!focused[k]) {
+			units.push({ y: group.y, start: 0, end: 0 });
+			schedules.push({ slots: new Map(), duration: 0 });
+			timings.push({ move: 0, stagger: 0 });
+			return;
+		}
+		const timing = options.timing(index++);
+		const planned = schedule(to, group.members, timing, options);
+		timings.push(timing);
+		const start = sequential ? previousEnd : 0;
+		previousEnd = start + planned.duration;
+		units.push({ y: group.y, start, end: previousEnd });
+		schedules.push(planned);
 	});
 	const position = from.map(({ x, y }) => ({ x, y }));
 	/** まだ領域の中にいて、使える字。動かさない字は、はじめから使わない。 */
@@ -251,23 +352,31 @@ export function planUnits(
 	});
 	const pairs: [number, number][] = [];
 	const added: { index: number; start: number; end: number }[] = [];
-	const appearAt = (start: number, end: number) => ({
-		start: Math.max(start, end - options.appear),
-		end
-	});
+	const reveal = options.reveal ?? 'unit';
+	/** 現れる字の、現れ方。'unit' では、自分の番の終わりに現れきる。ほかは、自分の番に現れ始める。 */
+	const appearAt = (slot: Slot) =>
+		reveal === 'unit'
+			? { start: Math.max(slot.start, slot.end - options.appear), end: slot.end }
+			: { start: slot.start, end: slot.start + options.appear };
 
 	groups.forEach((group, k) => {
 		const unit = units[k];
-		const { move, stagger } = timings[k];
-		let n = 0;
+		if (!focused[k]) {
+			// 見えている範囲の外の区切りは、始めた瞬間に組み上がる(旧の字は使わない)
+			for (const j of group.members) added.push({ index: j, start: 0, end: 0 });
+			return;
+		}
+		const { slots } = schedules[k];
+		const at = (j: number) => {
+			const slot = slots.get(j)!;
+			return { start: unit.start + slot.start, end: unit.start + slot.end };
+		};
 		for (const j of group.members) {
+			const slot = at(j);
 			if (!isMovable(to[j])) {
-				added.push({ index: j, ...appearAt(unit.start, unit.end) });
+				added.push({ index: j, ...slot });
 				continue;
 			}
-			// 動かす字のうち、読む順で n 番目の字の番
-			const slot = { start: unit.start + n * stagger, end: unit.start + n * stagger + move };
-			n++;
 			// 同じ段落の中だけで使い回すときは、対になる旧の段落の字だけを候補にする
 			const fromBlock =
 				blockPairs === undefined ? undefined : blockPairs.get(to[j].block ?? Number.NaN);
@@ -284,7 +393,7 @@ export function planUnits(
 				}
 			}
 			if (best === -1) {
-				added.push({ index: j, ...appearAt(slot.start, slot.end) });
+				added.push({ index: j, ...appearAt(slot) });
 				continue;
 			}
 			available[best] = false;
@@ -294,14 +403,17 @@ export function planUnits(
 		}
 
 		// 上から順に組むときは、この区切りの範囲にいて、使わなかった字をどかす。範囲の下端は、次の区切りの上端とする。
-		// 区切りの始めに動き出し、最初の字が着くまでに、どき終える。すべて同時に組むときは、領域を狭めない。
+		// 区切りの始めに動き出し、最初の字が着くまでに、どき終える。ただし、区切りの時間より長くはかけない
+		// (待たずに済ませる区切りでは、その場で移る。次の区切りの動きと、時刻が重ならないように)。
+		// すべて同時に組むときは、領域を狭めない。
 		if (!sequential) return;
+		const span = Math.min(timings[k].move, unit.end - unit.start);
 		const next = units[k + 1]?.y;
 		from.forEach((_, i) => {
 			if (!available[i] || (next !== undefined && position[i].y >= next)) return;
 			if (options.leftover === 'push' && next !== undefined) {
 				position[i] = { x: position[i].x, y: next };
-				steps[i].push({ start: unit.start, end: unit.start + move, ...position[i] });
+				steps[i].push({ start: unit.start, end: unit.start + span, ...position[i] });
 				pushedOnce.add(i);
 			} else available[i] = false;
 		});
@@ -317,7 +429,7 @@ export function planUnits(
 		removed,
 		added,
 		appear: options.appear,
-		total: Math.max(0, ...units.map((unit) => unit.end))
+		total: Math.max(0, ...units.map((unit) => unit.end), ...added.map((glyph) => glyph.end))
 	};
 }
 
@@ -327,6 +439,20 @@ export function unitAt(plan: Plan, y: number): Unit | undefined {
 	for (const unit of plan.units) if (unit.y <= y + rowTolerance) found = unit;
 	return found;
 }
+
+/** 字の動き方(PoC 04)。書かなければ、PoC 03 と同じ。 */
+export interface Motion {
+	/** 1 回の移動の緩急(CSS の easing。書かなければ、出だしと着くときをゆっくりにする)。 */
+	readonly easing?: string;
+	/**
+	 * 最後の移動(新の紙面の位置へ向かう移動)で、弧を描く大きさ。移動の距離に対する割合で、0 ならまっすぐ動く。
+	 * 弧の膨らみは、進む向きの左側で、`maxArc` px を超えない。
+	 */
+	readonly arc?: number;
+}
+
+/** 弧の膨らみの上限(px)。遠くへ動く字が、大きく膨らみすぎないように。 */
+export const maxArc = 80;
 
 /**
  * 旧の複製(`from.layer`)の字を、計画どおりに動かす。使わない字は、すぐに消す。現れる字は、新の複製の側で、
@@ -338,7 +464,8 @@ export function unitAt(plan: Plan, y: number): Unit | undefined {
 export function animatePlan(
 	from: { layer: HTMLElement; glyphs: readonly Glyph[] },
 	to: { layer: HTMLElement; glyphs: readonly Glyph[] },
-	plan: Plan
+	plan: Plan,
+	motion: Motion = {}
 ): Animation[] {
 	const fromSpans = [...from.layer.querySelectorAll<HTMLElement>('[data-glyph]')];
 	const toSpans = [...to.layer.querySelectorAll<HTMLElement>('[data-glyph]')];
@@ -351,7 +478,8 @@ export function animatePlan(
 	});
 	const gone: Keyframe[] = [{ opacity: 0 }, { opacity: 0 }];
 	const appearing: Keyframe[] = [{ opacity: 0 }, { opacity: 1 }];
-	const easing = 'cubic-bezier(0.4, 0, 0.2, 1)';
+	const easing = motion.easing ?? 'cubic-bezier(0.4, 0, 0.2, 1)';
+	const arc = motion.arc ?? 0;
 
 	const animations: Animation[] = [];
 	from.glyphs.forEach((glyph, i) => {
@@ -370,16 +498,36 @@ export function animatePlan(
 		}
 		keyframes.push({ transform: current, offset: 1 });
 		animations.push(fromSpans[i].animate(keyframes, whole));
+		// 弧は、まっすぐな移動に、横へ膨らんで戻る動きを足して描く(`composite: 'add'`。終わると、膨らみは 0 に戻る)
+		const last = path.at(-1)!;
+		const before = path.at(-2) ?? glyph;
+		const dx = last.x - before.x;
+		const dy = last.y - before.y;
+		const distance = Math.hypot(dx, dy);
+		if (arc <= 0 || distance === 0) return;
+		const bulge = Math.min(arc * distance, maxArc) / distance;
+		const peak = `translate(${dy * bulge}px, ${-dx * bulge}px)`;
+		animations.push(
+			fromSpans[i].animate(
+				[
+					{ transform: 'translate(0px, 0px)', easing: 'ease-out' },
+					{ transform: peak, offset: 0.5, easing: 'ease-in' },
+					{ transform: 'translate(0px, 0px)' }
+				],
+				{ ...during(last.start, last.end), composite: 'add' }
+			)
+		);
 	});
 	for (const [, j] of plan.pairs) animations.push(toSpans[j].animate(gone, whole));
+	// 始めた瞬間に現れきる字(見えている範囲の外の区切り)は、Animation を作らず、はじめから見せておく
 	for (const { index, start, end } of plan.added)
-		animations.push(toSpans[index].animate(appearing, during(start, end)));
+		if (end > 0) animations.push(toSpans[index].animate(appearing, during(start, end)));
 	// 下線は並びごとに 1 本なので、字と一緒には動かせない。旧のものはすぐに消し、新のものは、その区切りの完成に合わせて現す。
 	for (const line of from.layer.querySelectorAll<HTMLElement>('[data-decoration]'))
 		animations.push(line.animate(gone, whole));
 	for (const line of to.layer.querySelectorAll<HTMLElement>('[data-decoration]')) {
 		const unit = unitAt(plan, parseFloat(line.style.top));
-		if (unit === undefined) continue;
+		if (unit === undefined || unit.end <= 0) continue;
 		animations.push(
 			line.animate(appearing, during(Math.max(unit.start, unit.end - plan.appear), unit.end))
 		);
