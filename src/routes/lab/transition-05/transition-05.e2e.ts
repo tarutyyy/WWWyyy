@@ -8,13 +8,19 @@ import { compare, viewports } from '../pixel-diff';
 // - 動きを減らす設定のときは、組み替えずに移る。試作の外のページへ移るときも、組み替えない。
 // 実際の時間で待たずに、Animation を終わりの時刻まで進めて確かめる。
 
+/** ページを開き、動かせる状態になるまで待つ(それより前にリンクを押すと、ふつうのページの読み込みになるため)。 */
+async function open(page: Page, path: string) {
+	await page.goto(path);
+	await expect(page.locator('.report')).toHaveAttribute('data-ready', 'true');
+}
+
 /** 組み替えを始め、計画ができるまで待つ。 */
 async function planned(page: Page) {
 	await expect(page.locator('.report')).toHaveAttribute('data-phase', 'moving');
-	await expect(page.locator('.report')).toHaveAttribute('data-pairs', /^\d+$/);
+	await expect(page.locator('.report')).toHaveAttribute('data-walked', /^\d+$/);
 }
 
-/** すべての Animation を、終わりの時刻で止める(どれも `fill: 'both'` なので、終わった状態が描かれる)。 */
+/** すべての Animation を、終わりの時刻で止める(終わった状態が描かれる)。 */
 function seekEnd(page: Page) {
 	return page.evaluate(() => {
 		for (const animation of document.getAnimations()) {
@@ -56,7 +62,7 @@ for (const viewport of viewports.filter((viewport) =>
 			deviceScaleFactor: size.deviceScaleFactor
 		});
 		const page = await context.newPage();
-		await page.goto('/lab/transition-05/trial-a');
+		await open(page, '/lab/transition-05/trial-a');
 		await expect(page.locator('h1')).toHaveText('文字が組み変わるための文章');
 		const report = page.locator('.report');
 
@@ -64,6 +70,7 @@ for (const viewport of viewports.filter((viewport) =>
 		await page.getByRole('link', { name: '組み変わった文字の文章' }).click();
 		await planned(page);
 		await expect(page).toHaveURL(/\/trial-b$/);
+		expect(Number(await report.getAttribute('data-walked'))).toBeGreaterThan(0);
 		const scrolledA = await page.evaluate(() => window.scrollY);
 		await seekEnd(page);
 		const ending = await view(page);
@@ -94,7 +101,7 @@ for (const viewport of viewports.filter((viewport) =>
 }
 
 test('組み替えの途中で次の移動が始まると、前の組み替えはすぐに終わる', async ({ page }) => {
-	await page.goto('/lab/transition-05/trial-a');
+	await open(page, '/lab/transition-05/trial-a');
 	await page.getByRole('link', { name: '組み変わった文字の文章' }).click();
 	await planned(page);
 	// 動いている途中で戻る(Animation は、進めずに、動いたまま)
@@ -109,7 +116,7 @@ test('組み替えの途中で次の移動が始まると、前の組み替え�
 });
 
 test('サンプル記事どうしでも組み変わる', async ({ page }) => {
-	await page.goto('/lab/transition-05/sample-article-1');
+	await open(page, '/lab/transition-05/sample-article-1');
 	const title = await page.locator('h1').textContent();
 	await page.getByRole('link', { name: '共有される情報' }).click();
 	await planned(page);
@@ -122,7 +129,7 @@ test('サンプル記事どうしでも組み変わる', async ({ page }) => {
 test('動きを減らす設定のときは、組み替えずに移る', async ({ browser }) => {
 	const context = await browser.newContext({ reducedMotion: 'reduce' });
 	const page = await context.newPage();
-	await page.goto('/lab/transition-05/trial-a');
+	await open(page, '/lab/transition-05/trial-a');
 	await page.getByRole('link', { name: '組み変わった文字の文章' }).click();
 	await expect(page).toHaveURL(/\/trial-b$/);
 	await expect(page.locator('.report')).toHaveAttribute('data-phase', 'skipped');
@@ -133,7 +140,7 @@ test('動きを減らす設定のときは、組み替えずに移る', async ({
 });
 
 test('試作の外のページへ移るときは、組み替えない', async ({ page }) => {
-	await page.goto('/lab/transition-05/trial-a');
+	await open(page, '/lab/transition-05/trial-a');
 	await page.getByRole('link', { name: '扉ページ' }).click();
 	await expect(page).toHaveURL(/\/$/);
 	await expect(page.locator('[data-animation-layer]')).toHaveCount(0);
