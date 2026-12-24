@@ -25,6 +25,7 @@
 // - `reveal`: 動かさない字の現れ方(区切りごとにまとめて / 1 行ずつ / 1 字ずつ)。
 // 計画は、DOM に依存しない純粋な処理にして、単体テストで確かめる。実際に動かすのは `animatePlan`(Web Animations API)。
 
+import { waypoints, type Path } from './path.ts';
 import type { Glyph } from './replica.ts';
 
 /** 計画を立てるための、1 字の情報。 */
@@ -150,6 +151,12 @@ export interface PlanOptions {
 	/** 動かす字のない区切りを、待たずに済ませるか('unit' のときだけ。'row' と 'glyph' は、現れる時間だけかかる)。 */
 	readonly skipEmpty?: boolean;
 	/**
+	 * 現れる字を、生成 AI の出力のように、読む順に 1 字ずつ出す間隔(ミリ秒。'unit' のときだけ)。
+	 * 区切りを組み始めると同時に出し始め、薄い状態を経ずに、すぐ現れる。区切りは、字を出し終えるまで組み上がらない。
+	 * 書かなければ、動かさない字は区切りの終わりにまとめて現れる。
+	 */
+	readonly stream?: number;
+	/**
 	 * 見えている範囲(ページの上端からの px)。これに掛かる区切りだけを、上から順に組む(`timing` の番号も、この区切りだけで数える)。
 	 * 範囲の外の区切りは、旧の字を使わず、始めた瞬間に、新の字が現れる。書かなければ、すべての区切りを組む。
 	 */
@@ -274,6 +281,13 @@ function schedule(
 			n++;
 		}
 		const duration = n > 0 ? (n - 1) * stagger + move : options.skipEmpty ? 0 : move;
+		if (options.stream !== undefined) {
+			const stream = options.stream;
+			members.forEach((j, k) => {
+				if (!isMovable(to[j])) slots.set(j, { start: k * stream, end: k * stream + 1 });
+			});
+			return { slots, duration: Math.max(n > 0 ? duration : 0, members.length * stream) };
+		}
 		// 動かさない字は、区切りの終わりに現れきる(待たないときは、始めから現れ始める)
 		const shown =
 			duration > 0
@@ -371,7 +385,7 @@ export function planUnits(
 			const slot = slots.get(j)!;
 			return { start: unit.start + slot.start, end: unit.start + slot.end };
 		};
-		for (const j of group.members) {
+		for (const [k, j] of group.members.entries()) {
 			const slot = at(j);
 			if (!isMovable(to[j])) {
 				added.push({ index: j, ...slot });
@@ -393,7 +407,10 @@ export function planUnits(
 				}
 			}
 			if (best === -1) {
-				added.push({ index: j, ...appearAt(slot) });
+				// 1 字ずつ出すときは、使い回せなかった字も、読む順の番に現れる
+				const turn = unit.start + k * (options.stream ?? 0);
+				const streamed = reveal === 'unit' && options.stream !== undefined;
+				added.push({ index: j, ...(streamed ? { start: turn, end: turn + 1 } : appearAt(slot)) });
 				continue;
 			}
 			available[best] = false;
@@ -449,6 +466,13 @@ export interface Motion {
 	 * 弧の膨らみは、進む向きの左側で、`maxArc` px を超えない。
 	 */
 	readonly arc?: number;
+	/**
+	 * 最後の移動(新の紙面の位置へ向かう移動)の道筋(`path.ts`)。書かなければ、まっすぐ。
+	 * 縦横に動くときは、緩急が一定の速さでなければ、角までを出だしをゆっくり、角からを着くときをゆっくりにする。
+	 */
+	readonly path?: Path;
+	/** 新しく現れる字の現れ方。'fade' は、その場で薄く現れる。'slide' は、行の中で、左から滑り込んで現れる。 */
+	readonly enter?: 'fade' | 'slide';
 }
 
 /** 弧の膨らみの上限(px)。遠くへ動く字が、大きく膨らみすぎないように。 */
@@ -478,8 +502,23 @@ export function animatePlan(
 	});
 	const gone: Keyframe[] = [{ opacity: 0 }, { opacity: 0 }];
 	const appearing: Keyframe[] = [{ opacity: 0 }, { opacity: 1 }];
+	const entering: Keyframe[] =
+		motion.enter === 'slide'
+			? [
+					{ opacity: 0, transform: 'translateX(-0.6em)', easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+					{ opacity: 1, transform: 'translateX(0)' }
+				]
+			: appearing;
 	const easing = motion.easing ?? 'cubic-bezier(0.4, 0, 0.2, 1)';
 	const arc = motion.arc ?? 0;
+	const route = motion.path ?? 'straight';
+	/** 縦横に動くときの、角までと、角からの緩急。 */
+	const legs =
+		easing === 'linear'
+			? (['linear', 'linear'] as const)
+			: (['cubic-bezier(0.4, 0, 1, 1)', 'cubic-bezier(0, 0, 0.2, 1)'] as const);
+	const shift = (glyph: Glyph, x: number, y: number) =>
+		`translate(${x - glyph.x}px, ${y - glyph.y}px)`;
 
 	const animations: Animation[] = [];
 	from.glyphs.forEach((glyph, i) => {
@@ -490,12 +529,30 @@ export function animatePlan(
 		}
 		// 移動と移動の間は、その場で待つ。キーフレームの時刻は、全体の長さに対する割合。
 		let current = 'none';
+		let at = { x: glyph.x, y: glyph.y };
 		const keyframes: Keyframe[] = [{ transform: current, offset: 0 }];
-		for (const step of path) {
-			keyframes.push({ transform: current, offset: step.start / total, easing });
-			current = `translate(${step.x - glyph.x}px, ${step.y - glyph.y}px)`;
-			keyframes.push({ transform: current, offset: step.end / total });
-		}
+		path.forEach((step, n) => {
+			const points = n === path.length - 1 ? waypoints(at, step, route) : [];
+			if (points.length <= 2) {
+				keyframes.push({ transform: current, offset: step.start / total, easing });
+				current = shift(glyph, step.x, step.y);
+				keyframes.push({ transform: current, offset: step.end / total });
+			} else {
+				// 縦横に動く最後の移動は、角にもキーフレームを置く
+				const duration = step.end - step.start;
+				keyframes.push({ transform: current, offset: step.start / total, easing: legs[0] });
+				const corner = points[1];
+				current = shift(glyph, corner.x, corner.y);
+				keyframes.push({
+					transform: current,
+					offset: (step.start + corner.at * duration) / total,
+					easing: legs[1]
+				});
+				current = shift(glyph, step.x, step.y);
+				keyframes.push({ transform: current, offset: step.end / total });
+			}
+			at = { x: step.x, y: step.y };
+		});
 		keyframes.push({ transform: current, offset: 1 });
 		animations.push(fromSpans[i].animate(keyframes, whole));
 		// 弧は、まっすぐな移動に、横へ膨らんで戻る動きを足して描く(`composite: 'add'`。終わると、膨らみは 0 に戻る)
@@ -521,7 +578,7 @@ export function animatePlan(
 	for (const [, j] of plan.pairs) animations.push(toSpans[j].animate(gone, whole));
 	// 始めた瞬間に現れきる字(見えている範囲の外の区切り)は、Animation を作らず、はじめから見せておく
 	for (const { index, start, end } of plan.added)
-		if (end > 0) animations.push(toSpans[index].animate(appearing, during(start, end)));
+		if (end > 0) animations.push(toSpans[index].animate(entering, during(start, end)));
 	// 下線は並びごとに 1 本なので、字と一緒には動かせない。旧のものはすぐに消し、新のものは、その区切りの完成に合わせて現す。
 	for (const line of from.layer.querySelectorAll<HTMLElement>('[data-decoration]'))
 		animations.push(line.animate(gone, whole));

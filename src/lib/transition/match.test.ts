@@ -395,6 +395,29 @@ describe('planUnits(PoC 04 の切り替え)', () => {
 		expect(skipping.added).toContainEqual({ index: 0, start: 0, end: 50 });
 	});
 
+	test('1 字ずつ出すときは、現れる字が読む順に同じ間隔で出て、出し終えるまで区切りは組み上がらない', () => {
+		const to = [...sentence('何もない', 0, 0), ...sentence('新しい文字だ', 1, 30, '文字')];
+		const plan = planUnits([], to, { ...base, skipEmpty: true, stream: 40 });
+		expect(plan.added.map(({ start, end }) => [start, end])).toEqual([
+			// 1 つ目の区切り(4 字)
+			[0, 1],
+			[40, 41],
+			[80, 81],
+			[120, 121],
+			// 2 つ目の区切り。旧の字がないので、キーワードも読む順の番に現れる
+			[160, 161],
+			[200, 201],
+			[240, 241],
+			[280, 281],
+			[320, 321],
+			[360, 361]
+		]);
+		expect(plan.units.map(({ start, end }) => [start, end])).toEqual([
+			[0, 160],
+			[160, 400]
+		]);
+	});
+
 	test('待たずに済ませる区切りでも、字の移動は、時刻の順に並ぶ(次の区切りの動きと重ならない)', () => {
 		// 1 つ目の段落にはキーワードがなく、そこにいる旧の「文字」は、押し出されてから、2 つ目の段落で使われる
 		const from = sentence('文字', 0, 0, '文字');
