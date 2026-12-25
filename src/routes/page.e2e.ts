@@ -1,4 +1,9 @@
 import { expect, test } from '@playwright/test';
+import contentArticles from '../lib/data/content/arrangements.json' with { type: 'json' };
+import sampleArticles from '../lib/data/sample/arrangements.json' with { type: 'json' };
+
+// サイトと同じ順(本物のデータ、サンプルデータ)に並べる(`site-data.ts`)。
+const articles = [...contentArticles, ...sampleArticles];
 
 test('扉ページには見出しとサブタイトルが表示される', async ({ page }) => {
 	await page.goto('/');
@@ -6,15 +11,28 @@ test('扉ページには見出しとサブタイトルが表示される', async
 	await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
 	await expect(page.getByRole('heading', { level: 1, name: 'WWWyyy' })).toBeVisible();
 	await expect(page.getByText('たるてぃのウェブサイト')).toBeVisible();
-	// 見出し、サブタイトルの順に並ぶ。その後ろに検索欄とタグクラウドが続く。
+	// 見出し、サブタイトルの順に並ぶ。その後ろに検索欄、タグクラウド、記事の一覧が続く。
 	await expect(page.locator('main')).toHaveText(/^\s*WWWyyy\s*たるてぃのウェブサイト/);
 });
 
-test('X や GitHub、記事へのリンクは、扉ページに置かない', async ({ page }) => {
+test('X や GitHub へのリンクは、扉ページに置かない', async ({ page }) => {
 	await page.goto('/');
 	await expect(page.getByRole('link', { name: 'X', exact: true })).toHaveCount(0);
 	await expect(page.getByRole('link', { name: 'GitHub' })).toHaveCount(0);
-	await expect(page.locator('a[href^="/articles/"]')).toHaveCount(0);
+});
+
+test('タグクラウドの下に、すべての記事の題名が並び、記事へ移れる', async ({ page }) => {
+	await page.goto('/');
+	const list = page.getByRole('navigation', { name: '記事' });
+	await expect(list.getByRole('link')).toHaveText(articles.map((article) => article.title));
+
+	const cloud = await page.getByRole('navigation', { name: 'タグ' }).boundingBox();
+	const box = await list.boundingBox();
+	expect(box!.y).toBeGreaterThanOrEqual(cloud!.y + cloud!.height);
+
+	await list.getByRole('link', { name: articles[0].title, exact: true }).click();
+	await expect(page).toHaveURL(new RegExp(`/articles/${articles[0].id}$`));
+	await expect(page.getByRole('heading', { level: 1, name: articles[0].title })).toBeVisible();
 });
 
 test('罫線は画面の縦中央にある', async ({ page }) => {
