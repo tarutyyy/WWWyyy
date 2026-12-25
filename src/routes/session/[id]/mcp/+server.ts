@@ -1,0 +1,27 @@
+import { env } from 'cloudflare:workers';
+import { error } from '@sveltejs/kit';
+import { createMcpHandler } from '@modelcontextprotocol/server';
+import { readSession, writeSession } from '#lib/server/paper-session.ts';
+import { createReaderServer } from '../../../../../mcp/reader-server.ts';
+import type { RequestHandler } from './$types';
+
+export const prerender = false;
+
+/** 読者の AI Agent がつながる、MCP サーバー(Streamable HTTP)。著者の道具は、コードごと含まない。 */
+const handle: RequestHandler = async ({ params, request, url }) => {
+	const { id } = params;
+	if ((await readSession(env.SESSIONS, id)) === undefined) error(404, 'つながりがありません');
+	const paper = {
+		read: () => readSession(env.SESSIONS, id),
+		write: (n: string, revision: number) =>
+			writeSession(env.SESSIONS, id, { n, by: 'agent', revision })
+	};
+	const handler = createMcpHandler(() => createReaderServer(paper, url.origin), {
+		maxRequestBodySize: 64 * 1024
+	});
+	return handler.fetch(request);
+};
+
+export const GET = handle;
+export const POST = handle;
+export const DELETE = handle;
