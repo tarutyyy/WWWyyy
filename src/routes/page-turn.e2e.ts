@@ -17,12 +17,17 @@ async function turning(page: Page) {
 	// 字が、その場で消えたり現れたりするだけでなく、旧の紙面から新の紙面へ歩いていること
 	// 線(下線、罫線、枠)が、横に縮み、広がっていること
 	const { walkers, lines } = await page.evaluate(() => {
-		const starts = document.getAnimations().map(({ effect }) => {
-			const first = effect instanceof KeyframeEffect ? effect.getKeyframes()[0] : undefined;
-			return String(first?.transform ?? '');
-		});
+		const tracks = document
+			.getAnimations()
+			.map(({ effect }) =>
+				effect instanceof KeyframeEffect
+					? effect.getKeyframes().map((frame) => String(frame.transform ?? ''))
+					: []
+			);
+		const starts = tracks.map((track) => track[0] ?? '');
 		return {
-			walkers: starts.filter((transform) => transform.startsWith('translate')).length,
+			// その場の近くで去る字・生まれる字は、2、3 点だけ。歩く字は、足あとが長い
+			walkers: tracks.filter((track) => track.length > 10).length,
 			lines: [...new Set(starts.filter((transform) => transform.startsWith('scaleX')))].sort()
 		};
 	});

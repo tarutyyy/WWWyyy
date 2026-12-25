@@ -10,7 +10,7 @@ import { mountReplica } from './replica.ts';
  * どの紙面(扉・記事・タグ・組み替え)も、同じ決まりで組み変える。紙面の種類や字の数で、動きを変えない。
  * 字は、どれだけ遠い席にも気づく。字の多い紙面では、歩く字の数を `crowd` までに抑える。
  */
-const manner = { smooth: true, resize: true, reach: Infinity, crowd: 120 };
+const manner = { autonomous: true, resize: true, reach: Infinity, crowd: 80 };
 
 export interface PageTurn {
 	/** 新の紙面ができたら呼ぶ。組み上がると、解決する。 */

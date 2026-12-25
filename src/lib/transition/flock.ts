@@ -57,10 +57,10 @@ const passFor = 400;
 /** これを過ぎたら、避けるのをやめる(長引かせないため)。 */
 const patience = 8000;
 
-/** `glide` で、起きるまでの時間の幅と、歩く時間の下限・上限(ミリ秒)。 */
-const glideWake = 260;
-const glideMin = 420;
-const glideMax = 900;
+/** `stir` で、近くの字が動き出したことに気づく速さ(px/ミリ秒)。 */
+const noticeSpeed = 1.6;
+/** `roam` で、歩き始めてから、これを過ぎたら席に着く(秒)。ふつうは、その前に着く。 */
+const roamLimit = 2.4;
 
 /** 番号から決まる、0 以上 1 未満のばらつき。 */
 const scatter = (n: number) => ((n + 1) * 0.6180339887) % 1;
@@ -87,36 +87,107 @@ export function awaken(
 }
 
 /**
- * `walkers` の字が、それぞれ、同じ番号の `seats` の席へ、滑らかな曲線で歩く。
- * `walk` と同じく、起きる時刻は字ごとに違い、席には下から着く。違うのは、角で曲がらず、出だしと着くときがゆっくりで、
- * 遠い字ほど速く歩くこと(遠い字だけが、いつまでも歩き続けないように)。
+ * 目を覚ます時刻。何人かが、ふと動き出し、それに気づいた近くの字が、つられて動き出す(全員に、いっせいに合図を出さない)。
  */
-export function glide(walkers: readonly Walker[], seats: readonly Seat[], seed: number): Flock {
-	const tracks = walkers.map((from, i) => {
-		const to = seats[i];
-		const wake = Math.round(chance(i, seed) * glideWake);
-		const dx = to.x - from.x;
-		const dy = to.y - from.y;
-		const far = Math.hypot(dx, dy);
-		const duration = Math.min(glideMax, glideMin + far * 0.7);
-		// 近い字が、大回りをしないように、下へ回り込む深さは、道のりに合わせる
-		const below = Math.min(from.height, far * 0.4);
-		const bend = (a: number, b: number, c: number, d: number, p: number) =>
-			a * (1 - p) ** 3 + 3 * b * p * (1 - p) ** 2 + 3 * c * p ** 2 * (1 - p) + d * p ** 3;
-		const track: Point[] = [{ t: 0, x: from.x, y: from.y }];
-		if (wake > 0) track.push({ t: wake, x: from.x, y: from.y });
-		for (let t = tick; t < duration; t += tick) {
-			const p = (t / duration) ** 2 * (3 - (2 * t) / duration);
-			track.push({
-				t: wake + t,
-				x: bend(from.x, from.x + dx * 0.1, to.x, to.x, p),
-				y: bend(from.y, from.y + dy * 0.45, to.y + below, to.y, p)
-			});
-		}
-		track.push({ t: wake + duration, x: to.x, y: to.y });
-		return track;
+export function stir(places: readonly Seat[], seed: number): number[] {
+	if (places.length === 0) return [];
+	const first = Array.from({ length: Math.min(4, places.length) }, (_, n) => ({
+		...places[Math.floor(chance(n, seed + 11) * places.length)],
+		t: n * 70 * chance(n, seed + 12)
+	}));
+	return places.map(({ x, y }, i) => {
+		const noticed = Math.min(...first.map((f) => f.t + Math.hypot(x - f.x, y - f.y) / noticeSpeed));
+		return Math.round(Math.min(noticed, 320) + chance(i, seed + 13) ** 2 * 240);
 	});
-	return { tracks, arrivals: tracks.map((track) => track[track.length - 1].t) };
+}
+
+/**
+ * `walkers` の字が、それぞれ、自分の意思で、同じ番号の `seats` の席へ歩く。
+ *
+ * 道筋も、着く時刻も、あらかじめ決めない。各字は毎コマ、席の向きと、周りの字を見て、行きたい速さを決め、体がそれに少し遅れてついてくる。
+ * 速さ、向きを変える身軽さ、最初に向かう方角、ふらつき方、途中で足をゆるめる癖が、字ごとに違う。
+ * 近くに来た字とは、少し間を空ける。席が近づくと、迷いがなくなり、静かに止まる(跳ねない)。
+ */
+export function roam(
+	walkers: readonly Walker[],
+	seats: readonly Seat[],
+	wakes: readonly number[],
+	seed: number
+): Flock {
+	const agents = walkers.map((walker, i) => {
+		const trait = (n: number) => chance(i, seed + 20 + n);
+		const far = Math.hypot(seats[i].x - walker.x, seats[i].y - walker.y);
+		return {
+			x: walker.x,
+			y: walker.y,
+			vx: 0,
+			vy: 0,
+			size: Math.min(walker.width, walker.height),
+			goal: seats[i],
+			wake: wakes[i],
+			far,
+			/** 歩く速さ(px/秒)。遠くへ行く字は急ぎ、近い字はゆっくり歩く。 */
+			speed: Math.max(90, far / (0.42 + 0.4 * trait(0))),
+			/** 動き出すまでの、ためらいの長さ(秒)。 */
+			hesitation: 0.12 + 0.26 * trait(1),
+			/** 向きを変えるときの、体の遅れ(秒)。 */
+			lag: 0.05 + 0.11 * trait(2),
+			/** 最初に向かう方角の、席の向きからのずれ(ラジアン)。 */
+			whim: (trait(3) - 0.5) * 2.4,
+			sway: 0.15 + 0.35 * trait(4),
+			rhythm: 5 + 5 * trait(5),
+			phase: trait(6) * Math.PI * 2,
+			/** 道の途中で、足をゆるめて周りを見る時刻(秒)。そうしない字もいる。 */
+			pause: trait(7) < 0.35 ? 0.3 + 0.35 * trait(8) : Infinity,
+			arrival: far < 0.5 ? 0 : -1,
+			track: [{ t: 0, x: walker.x, y: walker.y }] as Point[]
+		};
+	});
+
+	for (let t = tick; agents.some((a) => a.arrival < 0); t += tick) {
+		for (const a of agents) {
+			if (a.arrival >= 0 || t < a.wake) continue;
+			const age = (t - a.wake) / 1000;
+			const dx = a.goal.x - a.x;
+			const dy = a.goal.y - a.y;
+			const left = Math.hypot(dx, dy);
+			if ((left < 0.4 && Math.hypot(a.vx, a.vy) < 40) || age > roamLimit) {
+				a.arrival = t;
+				record(a.track, { t, x: a.goal.x, y: a.goal.y });
+				continue;
+			}
+			// 席が近いほど、また、長く歩いているほど、迷いがなくなる
+			const free = Math.min(1, left / 90) * Math.max(0, 1 - age / 1.1);
+			const ready = Math.min(1, age / a.hesitation);
+			const glance = 1 - 0.75 * Math.exp(-(((age - a.pause) / 0.07) ** 2)) * free;
+			const pace =
+				Math.min(a.speed, Math.sqrt(2 * (a.speed / 0.34) * left), left / 0.06) *
+				ready ** 2 *
+				glance;
+			const heading =
+				Math.atan2(dy, dx) +
+				(a.whim * Math.exp(-age / 0.28) + a.sway * Math.sin(age * a.rhythm + a.phase)) * free;
+			let wantX = Math.cos(heading) * pace;
+			let wantY = Math.sin(heading) * pace;
+			if (free > 0.05)
+				for (const b of agents) {
+					if (b === a || t < b.wake) continue;
+					const gap = Math.hypot(a.x - b.x, a.y - b.y);
+					const room = a.size * 1.5;
+					if (gap >= room || gap < 0.01) continue;
+					const push = (1 - gap / room) * 160 * free * ready;
+					wantX += ((a.x - b.x) / gap) * push;
+					wantY += ((a.y - b.y) / gap) * push;
+				}
+			const follow = Math.min(1, tick / 1000 / (0.02 + a.lag * free));
+			a.vx += (wantX - a.vx) * follow;
+			a.vy += (wantY - a.vy) * follow;
+			a.x += (a.vx * tick) / 1000;
+			a.y += (a.vy * tick) / 1000;
+			record(a.track, { t, x: a.x, y: a.y });
+		}
+	}
+	return { tracks: agents.map((a) => a.track), arrivals: agents.map((a) => a.arrival) };
 }
 
 /** `walkers` の字が、それぞれ、同じ番号の `seats` の席へ歩く。 */
