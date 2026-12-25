@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { exchange, gather, makeRoom } from './typeset';
+import { composeRow, exchange, gather, makeRoom } from './typeset';
 
 test('gather: 行頭から、字の幅だけ詰めて並ぶ', () => {
 	expect(gather([{ width: 10 }, { width: 20 }, { width: 10 }], 5)).toEqual([5, 15, 35]);
@@ -44,4 +44,36 @@ test('exchange: 右へ行く字は下、左へ行く字は上を通り、動か�
 	expect(Math.min(...tracks[1].map(({ y }) => y))).toBeLessThan(90);
 	expect(tracks[2]).toEqual([{ t: 0, x: 30, y: 100 }]);
 	expect(tracks.map((track) => track.at(-1)!.x)).toEqual([60, 0, 30]);
+});
+
+describe('composeRow', () => {
+	const xs = [0, 20, 40, 60];
+	const row = composeRow(xs, [undefined, 900, undefined, undefined], [0, 0, 0, 0], 0, 100);
+
+	test('歩いてくる字を待ってから、行を締める', () => {
+		expect(row.lock).toBeGreaterThan(900);
+		expect(
+			composeRow(
+				xs,
+				xs.map(() => undefined),
+				[0, 0, 0, 0],
+				0,
+				100
+			).lock
+		).toBeLessThan(900);
+	});
+
+	test('締める前は、字間が等しく、少し広い。行頭は動かない', () => {
+		const gaps = row.loose.slice(1).map((x, k) => x - row.loose[k]);
+		expect(row.loose[0]).toBe(0);
+		for (const gap of gaps) {
+			expect(gap).toBeCloseTo(gaps[0]);
+			expect(gap).toBeGreaterThan(20);
+		}
+	});
+
+	test('歩いてこない字は、行頭から順に入る', () => {
+		expect(row.at[0]).toBeLessThan(row.at[2]);
+		expect(row.at[2]).toBeLessThan(row.at[3]);
+	});
 });

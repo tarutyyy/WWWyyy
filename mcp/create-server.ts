@@ -1,7 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { authorTools } from './author-tools.ts';
 import { registerTools } from './permissions.ts';
-import { createReadTools } from './read-tools.ts';
+import { createCompositionTools, createLibraryTools } from './read-tools.ts';
 import { currentData } from './data-store.ts';
 
 /**
@@ -17,6 +17,15 @@ export function createServer(options: { author: boolean }) {
 	const data = () => currentData({ includeTrial: options.author });
 	const getNodes = () => data().nodes;
 	const getArticles = () => data().arrangements;
-	registerTools(server, [...createReadTools(getNodes, getArticles), ...authorTools], options);
+	const getEdges = () => data().edges;
+	registerTools(
+		server,
+		[
+			...createLibraryTools(getNodes, getArticles, getEdges),
+			...createCompositionTools(getNodes),
+			...authorTools
+		],
+		options
+	);
 	return server;
 }

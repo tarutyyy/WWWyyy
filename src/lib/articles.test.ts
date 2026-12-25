@@ -18,8 +18,10 @@ describe('articles', () => {
 	});
 
 	test('同一の Node を、異なる記事から参照できる', () => {
-		const [first, second] = articles.map((article) => article.skeleton.nodes.map((pin) => pin.id));
-		expect(first.some((id) => second.includes(id))).toBe(true);
+		const ids = articles.flatMap((article) => [
+			...new Set(article.skeleton.nodes.map((pin) => pin.id))
+		]);
+		expect(new Set(ids).size).toBeLessThan(ids.length);
 	});
 
 	test('Edge を採用している記事がある(骨格に Edge を持てる)', () => {

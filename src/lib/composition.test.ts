@@ -7,8 +7,12 @@ import {
 	encodeComposition,
 	excludeNode,
 	narrowByTag,
-	resolveComposition
+	recompose,
+	resolveComposition,
+	suggestNodes
 } from './composition';
+import type { ResolvedItem } from './arrangement-resolver';
+import { makeEdge } from './combination-edge.fixture';
 import { makeNode } from './sprig-node.fixture';
 import { createSprigNodeLookup } from './sprig-node-lookup';
 import type { Tag } from './tag';
@@ -172,5 +176,76 @@ describe('加える', () => {
 		const before = structuredClone(base);
 		addNode(base, 'b', lookup, 'a');
 		expect(base).toEqual(before);
+	});
+});
+
+describe('recompose', () => {
+	const lookup = createSprigNodeLookup(['a', 'b', 'c'].map((id) => makeNode(id, id.toUpperCase())));
+	const text = (value: string): ResolvedItem => ({ kind: 'text', text: value });
+	const node = (id: string): ResolvedItem => ({ kind: 'node', node: lookup(id)! });
+	const original = [
+		text('書き出し'),
+		node('a'),
+		text('だから'),
+		node('b'),
+		node('c'),
+		text('結び')
+	];
+	const compose = (ids: string[]) => {
+		const result = recompose(
+			original,
+			ids.map((id) => ({ id, version: 1 })),
+			lookup
+		);
+		return result.ok
+			? result.items.map((item) => (item.kind === 'node' ? item.node.id : item.text))
+			: result.missingIds;
+	};
+
+	test('変えていなければ、元の読み順と同じ', () => {
+		expect(compose(['a', 'b', 'c'])).toEqual(['書き出し', 'a', 'だから', 'b', 'c', '結び']);
+	});
+
+	test('つなぎは、前後の Node が元のまま隣り合うときだけ残る', () => {
+		expect(compose(['a', 'b'])).toEqual(['書き出し', 'a', 'だから', 'b']);
+		expect(compose(['a', 'c'])).toEqual(['書き出し', 'a', 'c', '結び']);
+		expect(compose(['b', 'a'])).toEqual(['b', 'a']);
+	});
+
+	test('存在しない Node は、例外にせず知らせる。空の紙面には、文言も残さない', () => {
+		expect(compose(['z'])).toEqual(['z']);
+		expect(compose([])).toEqual([]);
+	});
+});
+
+describe('suggestNodes', () => {
+	const lookup = createSprigNodeLookup(['a', 'b', 'c', 'd', 'e'].map((id) => makeNode(id, id)));
+	const pins = (...ids: string[]) => ids.map((id) => ({ id, version: 1 }));
+	const source = {
+		lookup,
+		edges: [makeEdge('e1', ['a'], ['d'])],
+		tags: [{ id: 't', name: 'タグ', aliases: [], nodeIds: ['c', 'e'] }]
+	};
+	const suggest = (now: string[], limit?: number) =>
+		suggestNodes(pins(...now), pins('a', 'b', 'c'), source, limit).map(({ node, pins }) => [
+			node.id,
+			pins.map(({ id }) => id).join('')
+		]);
+
+	test('除いた Node は元の場所に、繋がりのある Node はその直後に足す', () => {
+		expect(suggest(['a', 'c'])).toEqual([
+			['b', 'abc'],
+			['d', 'adc'],
+			['e', 'ace']
+		]);
+		expect(suggest(['b', 'c'])[0]).toEqual(['a', 'abc']);
+	});
+
+	test('すでにある Node と、繋がりのない Node は出さない。数を絞れる', () => {
+		expect(suggest(['b'])).toEqual([
+			['a', 'ab'],
+			['c', 'bc']
+		]);
+		expect(suggest(['a', 'c'], 1)).toHaveLength(1);
 	});
 });

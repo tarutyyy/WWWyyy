@@ -1,0 +1,8 @@
+# 静的なページにつけるヘッダー。Worker が応えるところ(/session)は、src/hooks.server.ts がつける。
+# スクリプトなどの読み込み元の制限(CSP)は、ページごとに中身が違うので、vite.config.ts の設定で HTML に書き込む。
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+  Referrer-Policy: same-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()

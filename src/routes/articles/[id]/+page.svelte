@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import ArticleBody from '#lib/components/ArticleBody.svelte';
+	import Paper from '#lib/components/Paper.svelte';
 	import { articles } from '#lib/articles.ts';
 	import type { PageProps } from './$types';
 
@@ -12,10 +12,7 @@
 </svelte:head>
 
 <main class="page">
-	<article>
-		<h1>{data.title}</h1>
-		<ArticleBody items={data.items} />
-	</article>
+	<Paper title={data.title} items={data.items} path={resolve('/articles/[id]', { id: data.id })} />
 
 	<nav aria-label="記事の一覧">
 		<ul>
@@ -40,14 +37,6 @@
 		max-width: 34em;
 		margin: 0 auto;
 		padding: 4rem 1.5rem;
-	}
-
-	h1 {
-		margin-bottom: 2.5rem;
-		font-size: clamp(1.375rem, 1.2rem + 1vw, 1.75rem);
-		font-weight: 500;
-		letter-spacing: 0.1em;
-		line-height: 1.5;
 	}
 
 	nav {

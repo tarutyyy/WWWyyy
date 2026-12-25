@@ -1,1 +1,74 @@
-[]
+[
+	{
+		"id": "article-1",
+		"title": "このサイトについて",
+		"skeleton": {
+			"nodes": [
+				{
+					"id": "node-1",
+					"version": 1
+				},
+				{
+					"id": "node-2",
+					"version": 1
+				},
+				{
+					"id": "node-3",
+					"version": 1
+				},
+				{
+					"id": "node-4",
+					"version": 1
+				},
+				{
+					"id": "node-5",
+					"version": 1
+				}
+			],
+			"edges": []
+		},
+		"order": [
+			{
+				"kind": "text",
+				"text": "WWWyyy は、たるてぃが、自分のために作っている、インターネット上の空間です。"
+			},
+			{
+				"kind": "node",
+				"id": "node-1"
+			},
+			{
+				"kind": "text",
+				"text": "ここには、クリーム色の空間と、文字があります。"
+			},
+			{
+				"kind": "node",
+				"id": "node-2"
+			},
+			{
+				"kind": "text",
+				"text": "とはいえ、これは本物の紙ではありません。"
+			},
+			{
+				"kind": "node",
+				"id": "node-3"
+			},
+			{
+				"kind": "text",
+				"text": "もう一つ、大切にしたいことがあります。"
+			},
+			{
+				"kind": "node",
+				"id": "node-4"
+			},
+			{
+				"kind": "node",
+				"id": "node-5"
+			},
+			{
+				"kind": "text",
+				"text": "まだ、作っている途中です。ゆっくり見ていってください。"
+			}
+		],
+		"showGraph": false
+	}
+]

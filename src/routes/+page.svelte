@@ -1,6 +1,8 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import SearchBox from '#lib/components/SearchBox.svelte';
 	import TagCloud from '#lib/components/TagCloud.svelte';
+	import { articles } from '#lib/articles.ts';
 	import { tags } from '#lib/tags.ts';
 	import { calculateTagWeights } from '#lib/tag-weight.ts';
 
@@ -20,17 +22,26 @@
 
 		<div class="search"><SearchBox {tags} /></div>
 		<div class="cloud"><TagCloud {items} /></div>
+
+		<nav class="articles" aria-label="記事">
+			<ul>
+				{#each articles as article (article.id)}
+					<li><a href={resolve('/articles/[id]', { id: article.id })}>{article.title}</a></li>
+				{/each}
+			</ul>
+		</nav>
 	</div>
 </main>
 
 <style>
 	/* 書籍の扉ページ。罫線を画面の縦中央に置き、その上に見出し、下にサブタイトルを置く。
-	   1fr / auto / 1fr の3行にすることで、見出しとサブタイトルの高さが違っても罫線は中央に留まる。 */
+	   1 行目を画面の高さの半分(罫線の太さの半分を引く)に固定することで、下に並ぶものが増えて
+	   画面より長くなっても、罫線は最初に見える画面の中央に留まる。 */
 	.titlepage {
 		position: relative;
 		min-height: 100svh;
 		display: grid;
-		grid-template-rows: 1fr auto 1fr;
+		grid-template-rows: calc(50svh - 0.5px) auto 1fr;
 		justify-items: center;
 		padding: 0 1.5rem;
 		text-align: center;
@@ -54,7 +65,7 @@
 		border-top: 1px solid var(--ink);
 	}
 
-	/* 3 行目。サブタイトルの下に、検索欄とタグクラウドを置く。 */
+	/* 3 行目。サブタイトルの下に、検索欄、タグクラウド、記事の題名の一覧を置く。 */
 	.below {
 		align-self: start;
 		margin-top: 1.75rem;
@@ -73,6 +84,27 @@
 
 	.cloud {
 		margin-top: 2.5rem;
+	}
+
+	.articles {
+		margin-top: 2.5rem;
 		padding-bottom: 3rem;
+	}
+
+	.articles ul {
+		display: grid;
+		gap: 0.75rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.articles a {
+		color: inherit;
+		font-size: 0.9375rem;
+		letter-spacing: 0.1em;
+		text-decoration: underline;
+		text-decoration-thickness: 1px;
+		text-underline-offset: 0.35em;
 	}
 </style>

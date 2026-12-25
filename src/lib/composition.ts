@@ -1,6 +1,8 @@
 import type { Arrangement, VersionPin } from './arrangement';
 import { resolveArrangement, MissingArrangementNodeError } from './arrangement-resolver';
 import type { ResolvedItem } from './arrangement-resolver';
+import type { CombinationEdge } from './combination-edge';
+import type { SprigNode } from './sprig-node';
 import type { SprigNodeLookup } from './sprig-node-lookup';
 import type { Tag } from './tag';
 
@@ -118,4 +120,107 @@ export function resolveComposition(
 		}
 		throw error;
 	}
+}
+
+/** 2 つの紙面が、同じ Node の同じ版を、同じ順に並べているか。 */
+export function isSameComposition(a: Composition, b: Composition): boolean {
+	return encodeComposition(a) === encodeComposition(b);
+}
+
+/** 紙面のもとになる読み順から、Node だけを取り出す。 */
+export function pinsOf(items: readonly ResolvedItem[]): VersionPin[] {
+	return items.flatMap((item) =>
+		item.kind === 'node' ? [{ id: item.node.id, version: item.node.version }] : []
+	);
+}
+
+/**
+ * もとの読み順(記事など)を組み替えた紙面。題名と組版だけでなく、著者のつなぎの文言も、できるだけ残す。
+ * つなぎは、その前後の Node が、もとと同じく隣り合っているときだけ残す
+ * (著者が書いたのとは違う流れの中に、著者の言葉を置かないため)。書き出しと結びも、最初と最後の Node が同じときだけ残す。
+ */
+export function recompose(
+	original: readonly ResolvedItem[],
+	pins: Composition,
+	lookup: SprigNodeLookup
+): ResolvedComposition {
+	const resolved = resolveComposition(pins, lookup);
+	if (!resolved.ok || resolved.items.length === 0) return resolved;
+
+	const between = new Map<string, ResolvedItem[]>();
+	const place = (before: string, after: string) => `${before}>${after}`;
+	const nameOf = (item: ResolvedItem) =>
+		item.kind === 'node' ? `${item.node.id}@${item.node.version}` : '';
+	let before = '';
+	let texts: ResolvedItem[] = [];
+	for (const item of original) {
+		if (item.kind === 'text') texts.push(item);
+		else {
+			between.set(place(before, nameOf(item)), texts);
+			before = nameOf(item);
+			texts = [];
+		}
+	}
+	between.set(place(before, ''), texts);
+
+	const names = resolved.items.map(nameOf);
+	const items = resolved.items.flatMap((item, n) => [
+		...(between.get(place(names[n - 1] ?? '', names[n])) ?? []),
+		item
+	]);
+	return {
+		ok: true,
+		items: [...items, ...(between.get(place(names[names.length - 1], '')) ?? [])]
+	};
+}
+
+/** 紙面に足せる Node と、足した後の紙面。`why` は、足せる理由(著者が書いた関係の理由か、タグの名前)。 */
+export interface Suggestion {
+	readonly node: SprigNode;
+	readonly why: string;
+	readonly pins: Composition;
+}
+
+/**
+ * 今の紙面に足せる Node を選ぶ。もとの紙面から除いた Node、著者が関係を見いだした Node、同じタグの Node の順。
+ * 除いた Node は、もとの場所に戻す。ほかは、繋がりのある Node の直後に置く。新しい関係は作らない。
+ */
+export function suggestNodes(
+	pins: Composition,
+	original: Composition,
+	source: {
+		readonly lookup: SprigNodeLookup;
+		readonly edges: readonly CombinationEdge[];
+		readonly tags: readonly Tag[];
+	},
+	limit = 5
+): Suggestion[] {
+	const found = new Map<string, Suggestion>();
+	const position = (id: string) => pins.findIndex((pin) => pin.id === id);
+	const suggest = (id: string, why: string, after: number, version?: number) => {
+		if (found.has(id) || position(id) >= 0) return;
+		const node = source.lookup(id, version);
+		if (node === undefined) return;
+		const pin = { id, version: node.version };
+		found.set(id, {
+			node,
+			why,
+			pins: [...pins.slice(0, after + 1), pin, ...pins.slice(after + 1)]
+		});
+	};
+
+	original.forEach(({ id, version }, n) => {
+		const earlier = original.slice(0, n).findLast((pin) => position(pin.id) >= 0);
+		suggest(id, '除いたもの', earlier === undefined ? -1 : position(earlier.id), version);
+	});
+	for (const { tail, head, reason } of source.edges) {
+		const ends = [...tail, ...head];
+		const after = Math.max(...ends.map(position));
+		if (after >= 0) for (const id of ends) suggest(id, reason, after);
+	}
+	for (const { name, nodeIds } of source.tags) {
+		const after = Math.max(-1, ...nodeIds.map(position));
+		if (after >= 0) for (const id of nodeIds) suggest(id, name, after);
+	}
+	return [...found.values()].slice(0, limit);
 }

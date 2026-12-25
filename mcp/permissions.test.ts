@@ -1,7 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { describe, expect, test } from 'vitest';
 import { isAuthorMode, registerTools, type ToolDefinition } from './permissions';
-import { createReadTools } from './read-tools';
+import { createCompositionTools, createLibraryTools } from './read-tools';
 import { authorTools } from './author-tools';
 
 /** 登録された道具の名前を記録するだけの、偽のサーバー。 */
@@ -40,10 +40,10 @@ describe('isAuthorMode', () => {
 	});
 });
 
-const readTools = createReadTools(() => []);
+const readTools = [...createLibraryTools(), ...createCompositionTools(() => [])];
 
 describe('readTools', () => {
-	test('すべて、誰でも使える権限で、既存の 8 つが登録される', () => {
+	test('すべて、誰でも使える権限で、9 つが登録される', () => {
 		expect(readTools.every((t) => t.permission === 'anyone')).toBe(true);
 		const { server, names } = fakeServer();
 		registerTools(server, readTools, { author: false });
@@ -52,6 +52,7 @@ describe('readTools', () => {
 			'list_tags',
 			'list_articles',
 			'get_article',
+			'list_edges',
 			'get_composition',
 			'narrow',
 			'exclude',

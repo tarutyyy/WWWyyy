@@ -1,12 +1,11 @@
 import { describe, expect, test } from 'vitest';
-import sampleNodes from '../src/lib/data/sample/sprig-nodes.json';
-import sampleTags from '../src/lib/data/sample/tags.json';
+import { site } from '#lib/site-data.ts';
 import { add, exclude, getComposition, narrow, siteUrl, type Outcome } from './composition-tools';
 
 const base = 'http://example.test';
-const allIds = [...new Set(sampleNodes.map((node) => node.id))];
+const allIds = [...new Set(site.nodes.map((node) => node.id))];
 // 一部の Node にだけ結びつくタグ(絞ると、紙面が変わる)
-const narrowing = sampleTags.find((tag) => tag.nodeIds.length < allIds.length)!;
+const narrowing = site.tags.find((tag) => tag.nodeIds.length < allIds.length)!;
 
 /** 成功を取り出す。失敗なら、説明つきでテストを落とす。 */
 function ok<T>(outcome: Outcome<T>): T {
@@ -24,7 +23,7 @@ describe('getComposition', () => {
 
 	test('結果に、本文と、/compose の URL(紙面の文字列つき)が含まれる', () => {
 		const view = ok(getComposition(undefined, base));
-		expect(view.nodes[0].body).toBe(sampleNodes[0].body);
+		expect(view.nodes[0].body).toBe(site.nodes[0].body);
 		expect(view.url).toBe(`${base}/compose?n=${view.composition}`);
 	});
 
@@ -55,7 +54,7 @@ describe('narrow', () => {
 
 	test('前の結果を渡して、重ねて絞れる', () => {
 		const first = ok(narrow(undefined, narrowing.id, base));
-		const other = sampleTags.find((tag) => tag.id !== narrowing.id)!;
+		const other = site.tags.find((tag) => tag.id !== narrowing.id)!;
 		const second = ok(narrow(first.composition, other.id, base));
 		expect(ids(second)).toEqual(narrowing.nodeIds.filter((id) => other.nodeIds.includes(id)));
 	});
