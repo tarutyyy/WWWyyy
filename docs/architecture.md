@@ -99,7 +99,7 @@ src/
 
 各ファイルの隣に、単体テスト(`*.test.ts`)を置いています。
 
-## 4. レイヤー構造【構想】
+## 4. レイヤー構造【実装済み】
 
 通常のコンテンツ表示とアニメーション表示を分離します。
 
@@ -140,7 +140,9 @@ src/
 10. 視覚的な変化なく Content Layer へ戻す
 11. Animation Layer を破棄する
 
-## 5. 文字遷移エンジン【構想】
+## 5. 文字遷移エンジン【実装済み】
+
+実装は `src/lib/transition/`、ページへの組み込みは `src/routes/+layout.svelte` です。Rust + WASM と Web Worker は使っていません。
 
 フレームワークから独立した TypeScript モジュールとして設計します。
 
@@ -169,6 +171,20 @@ Transition Engine
 
 記事は、Markdown から生成しません。記事は、Node と Edge の部分グラフと、読み順(Arrangement)で表します([model.md](model.md))。
 著者が Node や Edge を書く方法(編集の手段や、AI を使った支援)は未定です。
+
+## 6.5 読者の AI Agent の接続【実装済み・未公開】
+
+```text
+読者の画面 ──(1 秒おきに読む / 移ったら伝える)──▶ /session/[id] ─┐
+                                                                  ├─ D1(今の紙面だけ)
+読者の AI Agent ──(MCP、Streamable HTTP)──▶ /session/[id]/mcp ──┘
+```
+
+- 画面と AI Agent は、別々に Worker につながるので、両方から見える置き場が要る。Durable Object は、今のアダプターが書き出しに
+  対応していないため、開発サーバー・試験・本番で同じように動く D1 を選んだ。代わりに、画面は 1 秒おきに見に行く。
+- 置くのは、サイトにある Node の ID と版の列だけ。個人の情報と、自由な文章は置かない。
+- 同時に変わったときは、紙面の版(`revision`)で気づき、新しい紙面からやり直す。
+- 道具は `mcp/reader-server.ts`。手元の MCP(`mcp/server.ts`)と、読む道具と組み替えの計算を共有する。
 
 ## 7. アクセスカウンター【凍結】
 

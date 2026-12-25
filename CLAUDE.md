@@ -73,8 +73,10 @@ Nix 2.36 では `flake.lock` の入力取得が止まることがある。
 現在の実装済み範囲は、Step 1 の検証用の最小実装(Node(`SprigNode`)の型、ID からの取得、記事の解決、
 暫定の JSON と静的生成された記事ページ)と、Step 2 の検証用の実装(Node とは別の実体であるタグ、相互に引く処理、重み、
 あいまい検索、関連タグ、タグページ)と、Step 3 のモデルの移行(Node の版・著者・日時、`CombinationEdge`、
-Node との相互参照、骨格が部分グラフの `Arrangement`。記事は Arrangement で表す)である。扉ページは、サイト名・サブタイトル・検索欄・タグクラウドに作り替えてあり、
-仕上げるまで `staging` に置く(記事・X・GitHub へのリンクは外してある)。
+Node との相互参照、骨格が部分グラフの `Arrangement`。記事は Arrangement で表す)である。扉ページは、サイト名・サブタイトル・検索欄・タグクラウド・記事の題名の一覧に作り替えてあり、
+仕上げるまで `staging` に置く(X・GitHub へのリンクは外してある)。
+ページの移動では、字が組み変わる(`src/lib/transition/`、`+layout.svelte`)。読者は、画面に AI Agent を MCP でつなぎ、紙面を組み替えられる
+(`/session/[id]/mcp`、`mcp/reader-server.ts`。置き場は D1。未公開)。著者の道具を、読者用の MCP に import しない。
 繋がりの図の表示、Question、Query、動的な再構成、永続化などは未実装(最新の状態は `docs/roadmap.md`)。
 URL の設計(`/articles/[id]`、`/tags/[id]`)は仮のもので、Query が決まってから見直す。
 URL の設計を確かめる試作として、`/compose`(タグで絞る・Node を除く。書き方は仮)がある。記事を作る機能ではない。
