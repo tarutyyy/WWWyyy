@@ -1,5 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/server';
-import type { PaperState } from '#lib/paper-state.ts';
+import { noteLimits, type AgentNote, type PaperState } from '#lib/paper-state.ts';
 import * as z from 'zod';
 import {
 	add,
@@ -24,6 +24,10 @@ export interface LivePaper {
 	read(): Promise<PaperState | undefined>;
 	/** `revision` のときから変わっていなければ書き換えて、真を返す。 */
 	write(n: string, revision: number): Promise<boolean>;
+	/** 補足を添えて、その ID を返す。上限に達しているか、つながりが切れていれば `undefined`。 */
+	addNote(note: Omit<AgentNote, 'id'>): Promise<string | undefined>;
+	/** 補足を消す。なければ偽を返す。 */
+	removeNote(id: string): Promise<boolean>;
 }
 
 const disconnected = {
@@ -46,6 +50,29 @@ export async function recompose(
 	return { ok: false, message: '紙面が続けて変わっているため、組み替えられませんでした。' };
 }
 
+/** 今の紙面にある Node の直後に、補足を添える。 */
+async function annotate(
+	paper: LivePaper,
+	note: Omit<AgentNote, 'id'>,
+	baseUrl: string
+): Promise<Outcome<{ id: string; nodeId: string; text: string }>> {
+	const state = await paper.read();
+	if (state === undefined) return disconnected;
+	const view = getComposition(state.n ?? undefined, baseUrl);
+	if (!view.ok) return view;
+	if (!view.value.nodes.some(({ id }) => id === note.nodeId))
+		return {
+			ok: false,
+			message: `読者の紙面にない Node には、補足を添えられません: ${note.nodeId}`
+		};
+	const id = await paper.addNote(note);
+	if (id !== undefined) return { ok: true, value: { id, ...note } };
+	return {
+		ok: false,
+		message: `補足を添えられませんでした。1 つの画面に添えられるのは ${noteLimits.count} 個までです。要らない補足を remove_note で消してください。`
+	};
+}
+
 const createPaperTools = (paper: LivePaper, baseUrl: string): ToolDefinition[] => [
 	{
 		permission: 'anyone',
@@ -55,13 +82,15 @@ const createPaperTools = (paper: LivePaper, baseUrl: string): ToolDefinition[] =
 				{
 					title: '読者の紙面を読む',
 					description:
-						'読者が今、画面で開いている紙面を返す。Node の ID・版・本文(読み順)と、同じ紙面を開き直せる URL を含む。組み替える前に、まずこれを読む。',
+						'読者が今、画面で開いている紙面を返す。Node の ID・版・本文(読み順)、同じ紙面を開き直せる URL、あなたが添えた補足(notes)を含む。組み替える前に、まずこれを読む。',
 					annotations: { readOnlyHint: true }
 				},
 				async () => {
 					const state = await paper.read();
+					if (state === undefined) return respond(disconnected);
+					const view = getComposition(state.n ?? undefined, baseUrl);
 					return respond(
-						state === undefined ? disconnected : getComposition(state.n ?? undefined, baseUrl)
+						view.ok ? { ok: true, value: { ...view.value, notes: state.notes } } : view
 					);
 				}
 			);
@@ -150,6 +179,55 @@ const createPaperTools = (paper: LivePaper, baseUrl: string): ToolDefinition[] =
 					respond(await recompose(paper, (n) => add(n, nodeId, after, baseUrl)))
 			);
 		}
+	},
+	{
+		permission: 'anyone',
+		register: (server) => {
+			server.registerTool(
+				'add_note',
+				{
+					title: '補足を添える',
+					description:
+						'読者の紙面にある Node の直後に、あなたの書いた補足を添えて、画面に出す。言葉の説明や、前提の解説などに使う。「AI の補足」と明示され、著者の文章とは別の見た目になる。この読者の画面にだけ出て、読者が画面を開き直すと消える。Node や記事は変わらない。',
+					inputSchema: z.object({
+						nodeId: z.string().describe('この Node の直後に置く。読者の紙面にある Node の ID。'),
+						text: z
+							.string()
+							.trim()
+							.min(1)
+							.max(noteLimits.length)
+							.describe(
+								'補足の文章。書式のない文字だけ(Markdown や HTML は、そのまま文字として出る)。'
+							)
+					}),
+					annotations: { readOnlyHint: false, destructiveHint: false }
+				},
+				async ({ nodeId, text }) => respond(await annotate(paper, { nodeId, text }, baseUrl))
+			);
+		}
+	},
+	{
+		permission: 'anyone',
+		register: (server) => {
+			server.registerTool(
+				'remove_note',
+				{
+					title: '補足を消す',
+					description:
+						'添えた補足を 1 つ、読者の画面から消す。ID は、add_note の結果か、get_current_paper の notes で分かる。',
+					inputSchema: z.object({ noteId: z.string().describe('消す補足の ID。') }),
+					annotations: { readOnlyHint: false, destructiveHint: false }
+				},
+				async ({ noteId }) => {
+					if ((await paper.read()) === undefined) return respond(disconnected);
+					return respond(
+						(await paper.removeNote(noteId))
+							? { ok: true, value: { removed: noteId } }
+							: { ok: false, message: `その補足はありません: ${noteId}` }
+					);
+				}
+			);
+		}
 	}
 ];
 
@@ -161,6 +239,7 @@ export function createReaderServer(paper: LivePaper, baseUrl: string) {
 			instructions:
 				'WWWyyy は、著者の考え(Node)と、その繋がり(Edge)からなるサイト。読者は今、このサイトを画面で開いている。' +
 				'紙面を組み替える道具を使うと、読者の画面が、その場で組み変わる。' +
+				'あなたの説明を紙面に添えたいときは、add_note を使う。著者の文章とは区別され、読者が画面を開き直すと消える。' +
 				'新しい Node や関係は作れない。著者が書いていない関係を、著者のものとして説明しない。'
 		}
 	);

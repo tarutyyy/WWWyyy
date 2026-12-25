@@ -76,7 +76,8 @@ Nix 2.36 では `flake.lock` の入力取得が止まることがある。
 Node との相互参照、骨格が部分グラフの `Arrangement`。記事は Arrangement で表す)である。扉ページは、サイト名・サブタイトル・検索欄・タグクラウド・記事の題名の一覧に作り替えてあり、
 仕上げるまで `staging` に置く(X・GitHub へのリンクは外してある)。
 ページの移動では、字が組み変わる(`src/lib/transition/`、`+layout.svelte`)。読者は、画面に AI Agent を MCP でつなぎ、紙面を組み替えられる
-(`/session/[id]/mcp`、`mcp/reader-server.ts`。置き場は D1。未公開)。著者の道具を、読者用の MCP に import しない。
+(`/session/[id]/mcp`、`mcp/reader-server.ts`。置き場は D1。未公開)。
+AI Agent は、Node の直後に一時的な補足も添えられる(画面を開き直すと消える。著者のデータにも URL にも残さない)。著者の道具を、読者用の MCP に import しない。
 繋がりの図の表示、Question、Query、動的な再構成、永続化などは未実装(最新の状態は `docs/roadmap.md`)。
 URL の設計(`/articles/[id]`、`/tags/[id]`)は仮のもので、Query が決まってから見直す。
 読者は、記事やタグのページを読んだまま、段落を除く・足す・絞ることができる(`src/lib/components/Paper.svelte`、`src/lib/composition.ts`)。

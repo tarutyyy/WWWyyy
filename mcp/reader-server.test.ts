@@ -1,6 +1,6 @@
 import { createMcpHandler } from '@modelcontextprotocol/server';
 import { describe, expect, test } from 'vitest';
-import type { PaperState } from '#lib/paper-state.ts';
+import { noteLimits, type AgentNote, type PaperState } from '#lib/paper-state.ts';
 import { site } from '#lib/site-data.ts';
 import { createReaderServer, recompose, type LivePaper } from './reader-server';
 
@@ -9,13 +9,27 @@ const [first, second] = site.nodes;
 
 /** 記憶の中だけの紙面。 */
 function memoryPaper(n: string | null = null) {
-	let state: PaperState | undefined = { n, revision: 1, by: 'reader' };
+	let state: PaperState | undefined = { n, revision: 1, by: 'reader', notes: [] };
+	let count = 0;
 	const paper: LivePaper = {
 		read: () => Promise.resolve(state),
 		write: (next, revision) => {
 			if (state?.revision !== revision) return Promise.resolve(false);
-			state = { n: next, revision: revision + 1, by: 'agent' };
+			state = { ...state, n: next, revision: revision + 1, by: 'agent' };
 			return Promise.resolve(true);
+		},
+		addNote: (note) => {
+			if (state === undefined || state.notes.length >= noteLimits.count)
+				return Promise.resolve(undefined);
+			const id = `note-${++count}`;
+			state = { ...state, notes: [...state.notes, { id, ...note }] };
+			return Promise.resolve(id);
+		},
+		removeNote: (id) => {
+			const notes = state?.notes.filter((note) => note.id !== id) ?? [];
+			const found = notes.length < (state?.notes.length ?? 0);
+			if (state !== undefined) state = { ...state, notes };
+			return Promise.resolve(found);
 		}
 	};
 	return {
@@ -46,7 +60,7 @@ async function rpc<T>(paper: LivePaper, method: string, params: object = {}): Pr
 type ToolResult = {
 	isError?: boolean;
 	content: { text: string }[];
-	structuredContent: { nodes: { id: string }[] };
+	structuredContent: { nodes: { id: string }[]; notes: AgentNote[]; id: string };
 };
 const call = (paper: LivePaper, name: string, args: object = {}) =>
 	rpc<ToolResult>(paper, 'tools/call', { name, arguments: args });
@@ -64,7 +78,9 @@ describe('読者用の MCP', () => {
 			'show_paper',
 			'narrow_paper',
 			'exclude_from_paper',
-			'add_to_paper'
+			'add_to_paper',
+			'add_note',
+			'remove_note'
 		]);
 	});
 
@@ -77,7 +93,11 @@ describe('読者用の MCP', () => {
 	test('指定した順に組むと、紙面が変わる', async () => {
 		const { paper, current } = memoryPaper();
 		await call(paper, 'show_paper', { nodeIds: [second.id, first.id] });
-		expect(current()).toEqual({ n: `${second.id}@1,${first.id}@1`, revision: 2, by: 'agent' });
+		expect(current()).toMatchObject({
+			n: `${second.id}@1,${first.id}@1`,
+			revision: 2,
+			by: 'agent'
+		});
 	});
 
 	test('除く・足すは、読者の今の紙面に対して行う', async () => {
@@ -96,6 +116,32 @@ describe('読者用の MCP', () => {
 		expect(current()?.revision).toBe(1);
 	});
 
+	test('補足を添えると、紙面はそのままで、今の紙面と一緒に読める。消すこともできる', async () => {
+		const { paper, current } = memoryPaper(`${first.id}@1`);
+		const added = await call(paper, 'add_note', { nodeId: first.id, text: ' 言葉の説明 ' });
+		const { id } = added.structuredContent;
+		expect(current()).toMatchObject({ n: `${first.id}@1`, revision: 1 });
+		const seen = await call(paper, 'get_current_paper');
+		expect(seen.structuredContent.notes).toEqual([{ id, nodeId: first.id, text: '言葉の説明' }]);
+
+		await call(paper, 'remove_note', { noteId: id });
+		expect(current()?.notes).toEqual([]);
+		expect((await call(paper, 'remove_note', { noteId: id })).isError).toBe(true);
+	});
+
+	test('紙面にない Node、空や長すぎる文章、上限を超えた数の補足は、添えられない', async () => {
+		const { paper, current } = memoryPaper(`${first.id}@1`);
+		const note = (nodeId: string, text: string) => call(paper, 'add_note', { nodeId, text });
+		expect((await note(second.id, '補足')).isError).toBe(true);
+		expect((await note(first.id, '  ')).isError).toBe(true);
+		expect((await note(first.id, 'あ'.repeat(noteLimits.length + 1))).isError).toBe(true);
+		expect(current()?.notes).toEqual([]);
+		for (let i = 0; i < noteLimits.count; i++) await note(first.id, `補足 ${i}`);
+		const over = await note(first.id, '補足');
+		expect(over.content[0].text).toContain('remove_note');
+		expect(current()?.notes).toHaveLength(noteLimits.count);
+	});
+
 	test('つながりが切れていれば、そう伝える', async () => {
 		const memory = memoryPaper();
 		memory.set(undefined);
@@ -112,11 +158,11 @@ describe('recompose', () => {
 		const result = await recompose(memory.paper, (n) => {
 			seen.push(n);
 			// 1 回目の計算の間に、読者が画面を移った
-			if (seen.length === 1) memory.set({ n: 'new', revision: 2, by: 'reader' });
+			if (seen.length === 1) memory.set({ n: 'new', revision: 2, by: 'reader', notes: [] });
 			return { ok: true, value: { composition: `${n}+`, url: '', nodes: [] } };
 		});
 		expect(seen).toEqual(['old', 'new']);
 		expect(result.ok && result.value.composition).toBe('new+');
-		expect(memory.current()).toEqual({ n: 'new+', revision: 3, by: 'agent' });
+		expect(memory.current()).toMatchObject({ n: 'new+', revision: 3, by: 'agent' });
 	});
 });

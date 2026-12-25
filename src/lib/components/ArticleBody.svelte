@@ -8,9 +8,11 @@
 		items: readonly ResolvedItem[];
 		/** 段落の終わりに添えるもの(組み替えの操作など)。 */
 		after?: Snippet<[SprigNode]>;
+		/** Node の段落の直後に置くもの(AI の補足など)。 */
+		below?: Snippet<[SprigNode]>;
 	};
 
-	let { items, after }: Props = $props();
+	let { items, after, below }: Props = $props();
 </script>
 
 <!--
@@ -21,6 +23,7 @@
 	{#each items as item, index (index)}
 		{#if item.kind === 'node'}
 			<p data-node-id={item.node.id}>{item.node.body}{@render after?.(item.node)}</p>
+			{@render below?.(item.node)}
 		{:else}
 			<p data-text>{item.text}</p>
 		{/if}

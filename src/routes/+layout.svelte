@@ -3,6 +3,7 @@
 	import { tick } from 'svelte';
 	import { onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
+	import { AgentNotes, setAgentNotes } from '#lib/agent-notes.svelte.ts';
 	import favicon from '#lib/assets/favicon.svg';
 	import AgentLink from '#lib/components/AgentLink.svelte';
 	import { startTurn, type PageTurn } from '#lib/transition/page-turn.ts';
@@ -13,6 +14,8 @@
 
 	/** 試作のページ(`/lab/`)は、それぞれが自分の動きを試すので、共通の動きと、AI Agent の欄を加えない。 */
 	const isLab = (routeId: string | null | undefined) => routeId?.startsWith('/lab/') ?? false;
+
+	setAgentNotes(new AgentNotes());
 
 	let sheet: HTMLElement | undefined;
 	/** 動いている組み変え。Svelte の外の要素なので、リアクティブにはしない。 */

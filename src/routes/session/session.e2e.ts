@@ -9,7 +9,7 @@ const sheet = (page: Page) => page.locator('article p[data-node-id]');
 type ToolResult = {
 	isError?: boolean;
 	content: { text: string }[];
-	structuredContent: { nodes: { id: string }[] };
+	structuredContent: { nodes: { id: string }[]; notes: { id: string }[]; id: string };
 };
 
 /** AI Agent の代わりに、MCP の道具を呼ぶ。 */
@@ -92,4 +92,73 @@ test('サイトにない Node や、自由な文字列は、置けない', async
 		});
 		expect(response.status()).toBe(400);
 	}
+});
+
+test.describe('AI の補足', () => {
+	const notes = (page: Page) => page.getByRole('complementary', { name: 'AI の補足' });
+
+	test('Node の直後に、著者の文章と分けて出る。URL と本文は変わらず、消すこともできる', async ({
+		page,
+		request
+	}) => {
+		const address = await connect(page, '/articles/article-1');
+		const before = await sheet(page).allTextContents();
+		const add = (nodeId: string, text: string) =>
+			call(request, address, 'add_note', { nodeId, text });
+
+		const first = await add('node-3', '<b>紙面</b>とは、読む面のことです。');
+		await expect(notes(page)).toHaveCount(1);
+		// 書式や HTML は、文字のまま出す
+		await expect(notes(page)).toContainText('<b>紙面</b>とは、読む面のことです。');
+		await expect(page.locator('p[data-node-id="node-3"] + aside')).toHaveCount(1);
+		await expect(page).toHaveURL(/\/articles\/article-1$/);
+		await expect(sheet(page)).toHaveText(before);
+		const font = (selector: string) =>
+			page.locator(selector).evaluate((element) => getComputedStyle(element).fontFamily);
+		expect(await font('aside .text')).not.toBe(await font('p[data-node-id="node-3"]'));
+
+		// 組み替えても、Node についていく
+		await call(request, address, 'show_paper', { nodeIds: ['node-3', 'node-1'] });
+		await expect(sheet(page)).toHaveText([bodyOf('node-3'), bodyOf('node-1')]);
+		await expect(page.locator('p[data-node-id="node-3"] + aside')).toHaveCount(1);
+		expect((await add('node-5', '補足')).isError).toBe(true);
+
+		// AI Agent が消す
+		await call(request, address, 'remove_note', { noteId: first.structuredContent.id });
+		await expect(notes(page)).toHaveCount(0);
+
+		// 読者が消す
+		await add('node-1', '読者が消す補足');
+		await notes(page).getByRole('button', { name: '消す' }).click();
+		await expect(notes(page)).toHaveCount(0);
+		await expect
+			.poll(async () => (await call(request, address, 'get_current_paper')).structuredContent.notes)
+			.toEqual([]);
+	});
+
+	test('その読者の画面にだけ出て、読み込み直すと消える。つながりは続く', async ({
+		page,
+		request,
+		browser
+	}) => {
+		const address = await connect(page, '/articles/article-1');
+		const other = await (await browser.newContext()).newPage();
+		await connect(other, new URL(page.url()).href);
+
+		await call(request, address, 'add_note', { nodeId: 'node-1', text: '一時的な補足' });
+		await expect(notes(page)).toHaveCount(1);
+		await other.waitForTimeout(1500); // 置き場を 1 回は見に行くまで待つ
+		await expect(notes(other)).toHaveCount(0);
+
+		await page.reload();
+		await expect(page.getByTestId('mcp-address')).toHaveText(address);
+		await expect
+			.poll(async () => (await call(request, address, 'get_current_paper')).structuredContent.notes)
+			.toEqual([]);
+		await page.waitForTimeout(1500);
+		await expect(notes(page)).toHaveCount(0);
+
+		await call(request, address, 'add_note', { nodeId: 'node-1', text: '開き直した後の補足' });
+		await expect(notes(page)).toContainText('開き直した後の補足');
+	});
 });

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
+	import { getAgentNotes } from '../agent-notes.svelte';
 	import type { ResolvedItem } from '../arrangement-resolver';
 	import { edges, lookupNode } from '../compose';
 	import {
@@ -32,6 +33,7 @@
 	let { title, items, path }: Props = $props();
 
 	const turnSheet = getTurnSheet();
+	const notes = getAgentNotes();
 
 	// `?` 以降は、静的に生成するときには存在しないので、ブラウザで読む。それまでは、元の紙面を見せる。
 	let n = $state<string | null>(null);
@@ -110,8 +112,19 @@
 			除く
 		</a>
 	{/snippet}
+	{#snippet agentNotes(node: { id: string })}
+		{#each notes.of(node.id) as note (note.id)}
+			<aside class="agent-note" aria-label="AI の補足" data-note-id={note.id}>
+				<p class="by">
+					AI の補足<button type="button" onclick={() => notes.remove(note.id)}>消す</button>
+				</p>
+				<p class="text">{note.text}</p>
+			</aside>
+		{/each}
+	{/snippet}
 	<ArticleBody
 		items={paper.items}
+		below={agentNotes}
 		after={isEditing && paper.pins.length > 1 ? operation : undefined}
 	/>
 </article>
@@ -181,6 +194,30 @@
 		margin-left: 0.75em;
 		font-size: 0.75rem;
 		text-indent: 0;
+	}
+
+	/* AI の補足。著者の文章は明朝なので、ゴシックの小さい字で、字下げして分ける。 */
+	.agent-note {
+		margin: 0.75rem 0 1rem;
+		padding-left: 2em;
+		font-family: var(--font-sans);
+		font-size: 0.8125rem;
+		line-height: 1.8;
+		letter-spacing: 0.04em;
+	}
+
+	.agent-note .by {
+		font-size: 0.75rem;
+		letter-spacing: 0.1em;
+	}
+
+	.agent-note button {
+		margin-left: 1em;
+	}
+
+	.agent-note .text {
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
 	}
 
 	.recompose {

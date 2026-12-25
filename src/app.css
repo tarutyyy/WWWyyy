@@ -5,6 +5,10 @@
 	--font-serif:
 		'Hiragino Mincho ProN', 'Yu Mincho', 'YuMincho', 'Noto Serif CJK JP', 'Noto Serif JP',
 		'IPAexMincho', serif;
+	/* 著者の文章(明朝)と、AI の補足を、書体で分ける。 */
+	--font-sans:
+		'Hiragino Sans', 'Yu Gothic Medium', 'Yu Gothic', 'Noto Sans CJK JP', 'Noto Sans JP',
+		'IPAexGothic', sans-serif;
 	--font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Menlo, Consolas, monospace;
 }
 
