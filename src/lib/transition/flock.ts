@@ -57,6 +57,11 @@ const passFor = 400;
 /** これを過ぎたら、避けるのをやめる(長引かせないため)。 */
 const patience = 8000;
 
+/** `glide` で、起きるまでの時間の幅と、歩く時間の下限・上限(ミリ秒)。 */
+const glideWake = 260;
+const glideMin = 420;
+const glideMax = 900;
+
 /** 番号から決まる、0 以上 1 未満のばらつき。 */
 const scatter = (n: number) => ((n + 1) * 0.6180339887) % 1;
 
@@ -79,6 +84,39 @@ export function awaken(
 	return pairs.flatMap(({ from, to }, k) =>
 		Math.hypot(to.x - from.x, to.y - from.y) <= reach && chance(k, seed) < share ? [k] : []
 	);
+}
+
+/**
+ * `walkers` の字が、それぞれ、同じ番号の `seats` の席へ、滑らかな曲線で歩く。
+ * `walk` と同じく、起きる時刻は字ごとに違い、席には下から着く。違うのは、角で曲がらず、出だしと着くときがゆっくりで、
+ * 遠い字ほど速く歩くこと(遠い字だけが、いつまでも歩き続けないように)。
+ */
+export function glide(walkers: readonly Walker[], seats: readonly Seat[], seed: number): Flock {
+	const tracks = walkers.map((from, i) => {
+		const to = seats[i];
+		const wake = Math.round(chance(i, seed) * glideWake);
+		const dx = to.x - from.x;
+		const dy = to.y - from.y;
+		const far = Math.hypot(dx, dy);
+		const duration = Math.min(glideMax, glideMin + far * 0.7);
+		// 近い字が、大回りをしないように、下へ回り込む深さは、道のりに合わせる
+		const below = Math.min(from.height, far * 0.4);
+		const bend = (a: number, b: number, c: number, d: number, p: number) =>
+			a * (1 - p) ** 3 + 3 * b * p * (1 - p) ** 2 + 3 * c * p ** 2 * (1 - p) + d * p ** 3;
+		const track: Point[] = [{ t: 0, x: from.x, y: from.y }];
+		if (wake > 0) track.push({ t: wake, x: from.x, y: from.y });
+		for (let t = tick; t < duration; t += tick) {
+			const p = (t / duration) ** 2 * (3 - (2 * t) / duration);
+			track.push({
+				t: wake + t,
+				x: bend(from.x, from.x + dx * 0.1, to.x, to.x, p),
+				y: bend(from.y, from.y + dy * 0.45, to.y + below, to.y, p)
+			});
+		}
+		track.push({ t: wake + duration, x: to.x, y: to.y });
+		return track;
+	});
+	return { tracks, arrivals: tracks.map((track) => track[track.length - 1].t) };
 }
 
 /** `walkers` の字が、それぞれ、同じ番号の `seats` の席へ歩く。 */

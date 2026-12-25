@@ -5,7 +5,7 @@
 // 2. 字は、それぞれ違う時に目を覚まし、自分の席へ歩く(`walk`)。見出しの字は、行の上と下に分かれて入れ替わる(`exchange`)。
 // 3. 行へ歩いてくる字がそろったら、その行の残りの字を、1 字ずつ高速に出す。ほかの行は待たない。
 // 動く範囲は、画面に見えている所だけ。見えていない所は、始めた瞬間に組み上がる。
-import { awaken, walk, type Point } from './flock.ts';
+import { awaken, chance, glide, walk, type Point } from './flock.ts';
 import { glyphKey, planUnits } from './match.ts';
 import type { Glyph, Replica } from './replica.ts';
 import { exchange, gather, makeRoom } from './typeset.ts';
@@ -28,6 +28,15 @@ export interface GatheringOptions {
 	readonly avoid: boolean;
 	/** 行頭に寄り合ってから、間を空けて行を組むか。 */
 	readonly compose: boolean;
+	/** 大きさの違う字どうしも、同じ字と見なすか。歩きながら、席の大きさになる。 */
+	readonly resize: boolean;
+	/**
+	 * 滑らかに組み変えるか。字は曲線で歩き(`glide`)、使わない字はすっと消え、残りの字は少しずつ現れる。
+	 * 見出しも、ほかの字と同じように歩く。
+	 */
+	readonly smooth: boolean;
+	/** 歩く字の数の上限。超えるときは、`share` を下げる(字の多い紙面が、やかましくならないように)。 */
+	readonly crowd: number;
 	/** 集まり方の種。書かなければ、毎回違う集まり方をする。 */
 	readonly seed?: number;
 	/** 動く字を、字の都合ではなく、この印で決める(比べるため)。 */
@@ -40,8 +49,20 @@ export const defaults: GatheringOptions = {
 	speed: 520,
 	pace: 8,
 	avoid: false,
-	compose: false
+	compose: false,
+	resize: false,
+	smooth: false,
+	crowd: Infinity
 };
+
+/** `smooth` のときの、使わない字が消える時間、残りの字が現れる時間、最初の行が現れ始める時刻、次の行までの間(ミリ秒)。 */
+const vanish = 220;
+const emerge = 280;
+const firstRow = 160;
+const rowStep = 28;
+/** 線が消える時間と、現れる時間(ミリ秒)。 */
+const leaveTime = 320;
+const enterTime = 480;
 
 export interface Gathering {
 	readonly animations: Animation[];
@@ -54,6 +75,23 @@ export interface Gathering {
 	readonly end: number;
 }
 
+/** 線(下線、罫線、入力欄の枠)が、すっと消える。 */
+const fadeOut = (line: HTMLElement) =>
+	line.animate([{ opacity: 1 }, { opacity: 0 }], {
+		duration: leaveTime,
+		easing: 'ease-in-out',
+		fill: 'both'
+	});
+
+/** 線が、少しずつ現れる。 */
+const fadeIn = (line: HTMLElement, delay: number) =>
+	line.animate([{ opacity: 0 }, { opacity: 1 }], {
+		delay,
+		duration: enterTime,
+		easing: 'ease-out',
+		fill: 'both'
+	});
+
 /**
  * 旧の複製 `from` の字を動かして、新の複製 `to` の紙面にする。2 つの層は、重ねて見せておく。
  * 旧の字の座標は、今のページの座標に合わせておく(ページを移って、スクロールの位置が変わったときなど)。
@@ -63,12 +101,14 @@ export function assemble(
 	to: Pick<Replica, 'layer' | 'glyphs'>,
 	options: Partial<GatheringOptions> = {}
 ): Gathering {
-	const { reach, share, speed, pace, avoid, compose, movable, ...rest } = {
+	const { reach, share, speed, pace, avoid, compose, resize, smooth, crowd, movable, ...rest } = {
 		...defaults,
 		...options
 	};
 	const seed = rest.seed ?? Math.floor(Math.random() * 1e6);
 	const animations: Animation[] = [];
+	const keyOf = (glyph: Glyph) =>
+		resize ? `${glyph.text}\u0000${glyph.run.style['font-family']}` : glyphKey(glyph);
 	const top = window.scrollY;
 	const bottom = top + window.innerHeight;
 
@@ -78,7 +118,7 @@ export function assemble(
 		const block = blocks.get(element) ?? blocks.size;
 		blocks.set(element, block);
 		return {
-			key: glyphKey(glyph),
+			key: keyOf(glyph),
 			x: glyph.x,
 			y: glyph.y,
 			block,
@@ -89,7 +129,7 @@ export function assemble(
 	// 字の都合で決めるときは、画面の中にいる字だけが、席を見つけられる
 	const { pairs: matches } = planUnits(
 		from.glyphs.map((glyph, i) => ({
-			key: glyphKey(glyph),
+			key: keyOf(glyph),
 			x: glyph.x,
 			y: glyph.y,
 			movable: movable?.from[i] ?? (glyph.y >= top && glyph.y <= bottom)
@@ -110,10 +150,10 @@ export function assemble(
 			? matches
 			: awaken(
 					matches.map(([i, j]) => ({ from: from.glyphs[i], to: to.glyphs[j] })),
-					{ reach, share, seed }
+					{ reach, share: Math.min(share, crowd / Math.max(1, matches.length)), seed }
 				).map((k) => matches[k]);
-	const titlePairs = pairs.filter(([, j]) => inHeading(to.glyphs[j]));
-	const bodyPairs = pairs.filter(([, j]) => !inHeading(to.glyphs[j]));
+	const titlePairs = pairs.filter(([, j]) => !smooth && inHeading(to.glyphs[j]));
+	const bodyPairs = pairs.filter(([, j]) => smooth || !inHeading(to.glyphs[j]));
 
 	// 行ごとに、読む順の字と、そのうち歩いてくる字(席)をまとめる
 	type Row = { block: number; y: number; members: number[]; seats: number[] };
@@ -153,7 +193,7 @@ export function assemble(
 			height: glyph.height
 		};
 	});
-	const flock = walk(walkers, seats, { speed, avoid, seed });
+	const flock = smooth ? glide(walkers, seats, seed) : walk(walkers, seats, { speed, avoid, seed });
 	const title = exchange(
 		titlePairs.map(([i, j]) => ({
 			from: from.glyphs[i],
@@ -165,6 +205,12 @@ export function assemble(
 	/** 旧の字ごとの足あと。 */
 	const tracks: Point[][] = [];
 	const seated: boolean[] = [];
+	/** 旧の字ごとの、席に着いたときの大きさ(元の大きさを 1 とする)。 */
+	const scales: number[] = [];
+	/** 旧の字ごとの、席の色。 */
+	const colors: string[] = [];
+	for (const [i, j] of pairs) colors[i] = to.glyphs[j].run.style.color;
+	for (const [i, j] of pairs) scales[i] = to.glyphs[j].height / from.glyphs[i].height;
 	bodyPairs.forEach(([i, j], k) => {
 		tracks[i] = [...flock.tracks[k]];
 		seated[j] = true;
@@ -176,12 +222,15 @@ export function assemble(
 
 	// 本文は行ごとに生成する。その行へ歩いてくる字がそろったら、ほかの行を待たずに、間を空けて、残りの字を 1 字ずつ出す
 	const births: number[] = [];
+	let shown = 0;
 	for (const row of rows) {
 		if (!visible(row.y)) continue; // 画面の外は、はじめから見せる
-		const inTitle = inHeading(to.glyphs[row.members[0]]);
+		const inTitle = !smooth && inHeading(to.glyphs[row.members[0]]);
 		let cursor = inTitle
 			? title.end
 			: Math.max(0, ...row.seats.map((seat) => flock.arrivals[seat]));
+		// 歩いてくる最後の字が席に着くころに、残りの字が現れ始める。歩いてくる字のない行も、上から順に、少しずつ遅らせる
+		if (smooth) cursor = Math.max(firstRow + shown++ * rowStep, cursor - emerge / 2);
 		if (compose && row.seats.length > 0) {
 			const room = makeRoom(
 				row.seats.map((seat) => seats[seat].x),
@@ -211,18 +260,53 @@ export function assemble(
 	fromSpans.forEach((span, i) => {
 		const track = tracks[i];
 		if (track === undefined) {
-			animations.push(span.animate(hidden, whole));
+			animations.push(
+				smooth
+					? span.animate([{ opacity: 1 }, { opacity: 0 }], {
+							delay: chance(i, seed) * 100,
+							duration: vanish,
+							easing: 'ease-out',
+							fill: 'both'
+						})
+					: span.animate(hidden, whole)
+			);
 			return;
 		}
 		const glyph = from.glyphs[i];
+		// 字間の詰め(カーニング)だけで切り抜きになった文字は、1 字に戻す。大きな字が歩くと、隣の字の切れ端が見えるため。
+		// 約物は、前後の字で字形そのものが変わるので、切り抜いたままにする
+		if (resize && span.dataset.contextual !== undefined && /^\p{L}/u.test(glyph.text)) {
+			span.textContent = glyph.text;
+			span.style.left = `${glyph.x}px`;
+			span.style.clipPath = '';
+			delete span.dataset.contextual;
+		}
+		// 歩き出してから着くまでに、少しずつ席の大きさになる。字の左上を基準にする
+		// (前後の字に合わせて切り抜いた字は、要素の左端が並びの左端なので、その分をずらす)
+		const [first, second] = track;
+		const start =
+			second !== undefined && second.x === first.x && second.y === first.y ? second.t : first.t;
+		const walking = Math.max(1, track[track.length - 1].t - start);
+		const sizeAt = (t: number) => 1 + (scales[i] - 1) * Math.max(0, (t - start) / walking);
+		if (scales[i] !== 1)
+			span.style.transformOrigin = `${span.dataset.contextual === undefined ? 0 : glyph.x - glyph.run.x}px 0`;
 		const frames: Keyframe[] = track.map(({ t, x, y }) => ({
 			offset: Math.min(1, t / total),
-			transform: `translate(${x - glyph.x}px, ${y - glyph.y}px)`
+			transform:
+				`translate(${x - glyph.x}px, ${y - glyph.y}px)` +
+				(scales[i] === 1 ? '' : ` scale(${sizeAt(t)})`)
 		}));
 		frames.push({ offset: 1, transform: frames[frames.length - 1].transform });
+		// 色の違う席(入力欄の薄い案内など)へ歩く字は、歩きながら、席の色になる
+		const [color, seatColor] = [glyph.run.style.color, colors[i]];
+		if (smooth && seatColor !== color) {
+			frames[0].color = color;
+			frames[frames.length - 1].color = seatColor;
+		}
 		animations.push(span.animate(frames, whole));
 	});
 
+	const appear = smooth ? emerge : 1;
 	let end = total;
 	toSpans.forEach((span, j) => {
 		if (seated[j]) {
@@ -231,17 +315,52 @@ export function assemble(
 		}
 		const at = births[j];
 		if (at === undefined) return;
-		end = Math.max(end, at + 1);
+		end = Math.max(end, at + appear);
 		animations.push(
-			span.animate([{ opacity: 0 }, { opacity: 1 }], { delay: at, duration: 1, fill: 'both' })
+			span.animate([{ opacity: 0 }, { opacity: 1 }], {
+				delay: at,
+				duration: appear,
+				easing: 'ease-out',
+				fill: 'both'
+			})
 		);
 	});
-	for (const line of from.layer.querySelectorAll<HTMLElement>('[data-decoration]'))
-		animations.push(line.animate(hidden, whole));
-	for (const line of to.layer.querySelectorAll<HTMLElement>('[data-decoration]'))
-		animations.push(
-			line.animate([{ opacity: 0 }, { opacity: 1 }], { delay: end - 1, duration: 1, fill: 'both' })
-		);
+	const lines = (layer: HTMLElement, selector: string) => [
+		...layer.querySelectorAll<HTMLElement>(selector)
+	];
+	for (const line of lines(from.layer, '[data-decoration], [data-fixture]'))
+		animations.push(smooth ? fadeOut(line) : line.animate(hidden, whole));
+	// 下線は、滑らかに組み変えるときは、その字がそろうのに合わせて引く。そうでなければ、最後に引く
+	const underlined = [...new Set(to.glyphs.map((glyph) => glyph.run))].filter(
+		(run) => run.decoration !== null
+	);
+	const ready = new Map<Glyph['run'], number>();
+	bodyPairs.forEach(([, j], seat) => {
+		const { run } = to.glyphs[j];
+		ready.set(run, Math.max(ready.get(run) ?? 0, flock.arrivals[seat]));
+	});
+	births.forEach((at, j) => {
+		const { run } = to.glyphs[j];
+		ready.set(run, Math.max(ready.get(run) ?? 0, at));
+	});
+	const finish = end;
+	lines(to.layer, '[data-decoration]').forEach((line, n) => {
+		if (!smooth) {
+			animations.push(
+				line.animate([{ opacity: 0 }, { opacity: 1 }], {
+					delay: finish - 1,
+					duration: 1,
+					fill: 'both'
+				})
+			);
+			return;
+		}
+		const delay = ready.get(underlined[n]) ?? 0;
+		end = Math.max(end, delay + enterTime);
+		animations.push(fadeIn(line, delay));
+	});
+	// 罫線と枠は、旧の線が消えてから現れる(字でないものは、`fixtures` を付けた複製にだけある)
+	for (const line of lines(to.layer, '[data-fixture]')) animations.push(fadeIn(line, leaveTime));
 
 	return {
 		animations,

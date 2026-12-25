@@ -84,16 +84,16 @@ function pick(style: CSSStyleDeclaration, properties: readonly string[]): Record
 
 /**
  * 要素の中のテキストを 1 字ずつ計測する。空白は、描く墨がないので、字としては計測しない。
- * 見えない要素(`display: none` など)の文字は、矩形がないので、含まれない。
+ * 見えない要素(`display: none` など)の文字は、矩形がないので、含まれない。`skip` に当てはまる要素の中も、計測しない。
  */
-export function captureGlyphs(root: Element): Glyph[] {
+export function captureGlyphs(root: Element, skip?: string): Glyph[] {
 	const glyphs: Glyph[] = [];
 	const range = document.createRange();
 	const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
 	for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
 		const text = node as Text;
 		const parent = text.parentElement;
-		if (parent === null) continue;
+		if (parent === null || (skip !== undefined && parent.closest(skip) !== null)) continue;
 		const style = pick(getComputedStyle(parent), glyphProperties);
 		const decorated = findDecoratedAncestor(parent, root);
 		const decoration = decorated && pick(getComputedStyle(decorated), decorationProperties);
@@ -143,6 +143,98 @@ export function captureGlyphs(root: Element): Glyph[] {
 		}
 	}
 	return glyphs;
+}
+
+/** 入力欄。枠はそのまま写し、中の字は、ほかの字と同じように 1 字ずつ計測する。 */
+const controlSelector = 'select, input, button';
+
+/** 選ぶ欄(`select`)の字の左に、ブラウザが `padding` とは別に空ける幅(px)。計算済みのスタイルには出てこない。 */
+const selectInset = 4;
+
+/**
+ * 入力欄に見えている字(選んだ項目、書いた文字、薄い案内)を計測する。
+ * 入力欄の中の字は Range で測れないので、同じ場所・同じ書体の要素を一時的に置いて測る。
+ */
+function captureField(field: HTMLElement): Glyph[] {
+	const style = getComputedStyle(field);
+	const box = field.getBoundingClientRect();
+	const input = field instanceof HTMLInputElement ? field : null;
+	const hint = input !== null && input.value === '';
+	const text = input
+		? input.value || input.placeholder
+		: (field.querySelector('option:checked')?.textContent.trim() ?? '');
+	if (text === '' || box.width === 0) return [];
+	const mirror = document.createElement('div');
+	for (const property of glyphProperties)
+		mirror.style.setProperty(property, style.getPropertyValue(property));
+	if (hint) mirror.style.color = getComputedStyle(field, '::placeholder').color;
+	const px = (property: string) => parseFloat(style.getPropertyValue(property));
+	Object.assign(mirror.style, {
+		position: 'absolute',
+		left: `${box.left + window.scrollX + px('border-left-width') + px('padding-left') + (input ? 0 : selectInset)}px`,
+		top: `${box.top + window.scrollY}px`,
+		height: `${box.height}px`,
+		lineHeight: `${box.height}px`,
+		whiteSpace: 'pre'
+	});
+	mirror.textContent = text;
+	document.body.appendChild(mirror);
+	const glyphs = captureGlyphs(mirror);
+	mirror.remove();
+	// 測り終えた一時の要素ではなく、入力欄を、字のある場所とする
+	const run = glyphs[0] && { ...glyphs[0].run, element: field };
+	return glyphs.map((glyph) => ({ ...glyph, run }));
+}
+
+/** 紙面の罫線(要素の上の枠線。`hr` も、そう描いている)を写す。 */
+function copyRule(element: Element): HTMLElement | null {
+	const style = getComputedStyle(element);
+	const thickness = parseFloat(style.borderTopWidth);
+	const box = element.getBoundingClientRect();
+	if (thickness === 0 || style.borderTopStyle === 'none' || box.width === 0) return null;
+	const rule = document.createElement('div');
+	Object.assign(rule.style, {
+		position: 'absolute',
+		left: `${box.left + window.scrollX}px`,
+		top: `${box.top + window.scrollY}px`,
+		width: `${box.width}px`,
+		height: `${thickness}px`,
+		background: style.borderTopColor
+	});
+	rule.dataset.fixture = 'rule';
+	return rule;
+}
+
+/** 入力欄の枠を、字を抜いて写す。 */
+function copyControl(element: HTMLElement): HTMLElement {
+	const box = element.getBoundingClientRect();
+	const copy = element.cloneNode(true) as HTMLElement;
+	copy.removeAttribute('id');
+	copy.setAttribute('tabindex', '-1');
+	if (copy.tagName === 'SELECT') copy.replaceChildren();
+	if (copy instanceof HTMLInputElement) {
+		copy.value = '';
+		copy.placeholder = '';
+	}
+	if (copy instanceof HTMLButtonElement) copy.style.color = 'transparent';
+	Object.assign(copy.style, {
+		position: 'absolute',
+		left: `${box.left + window.scrollX}px`,
+		top: `${box.top + window.scrollY}px`,
+		width: `${box.width}px`,
+		height: `${box.height}px`,
+		margin: '0'
+	});
+	copy.dataset.fixture = 'control';
+	return copy;
+}
+
+/** 字でないもの(罫線と、入力欄の枠)を写す。 */
+function copyFixtures(root: Element): HTMLElement[] {
+	return [...root.querySelectorAll<HTMLElement>('*')].flatMap((element) => {
+		const copy = element.matches(controlSelector) ? copyControl(element) : copyRule(element);
+		return copy === null ? [] : [copy];
+	});
 }
 
 function findDecoratedAncestor(element: Element, root: Element): Element | null {
@@ -289,11 +381,23 @@ export interface Replica {
 
 /**
  * 紙面(`root`)を計測し、Animation Layer を作って `parent` に加え、元の紙面と見比べて直す。
+ * `fixtures` を付けると、罫線や入力欄も含めて、紙面のすべてを写す。
  * Content Layer は、隠していても(`visibility: hidden`)組版が残るので、そのまま計測できる。
  */
-export function mountReplica(root: Element, parent: HTMLElement = document.body): Replica {
-	const glyphs = captureGlyphs(root);
+export function mountReplica(
+	root: Element,
+	parent: HTMLElement = document.body,
+	options: { readonly skip?: string; readonly fixtures?: boolean } = {}
+): Replica {
+	const glyphs = options.fixtures
+		? [
+				...captureGlyphs(root, 'select, input'),
+				...[...root.querySelectorAll<HTMLElement>('select, input')].flatMap(captureField)
+			]
+		: captureGlyphs(root, options.skip);
 	const layer = createAnimationLayer(glyphs);
+	const { firstChild } = layer;
+	if (options.fixtures) for (const copy of copyFixtures(root)) layer.insertBefore(copy, firstChild); // 字の下に敷く
 	parent.appendChild(layer);
 	const contextual = settleAnimationLayer(layer, glyphs);
 	return { layer, glyphs, contextual };

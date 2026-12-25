@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { awaken, walk, type Walker } from './flock';
+import { awaken, glide, walk, type Walker } from './flock';
 
 const walker = (x: number, y: number): Walker => ({
 	x,
@@ -50,5 +50,33 @@ describe('awaken', () => {
 		const pick = (seed: number) => awaken(pairs, { reach: 100, share: 0.4, seed });
 		expect(pick(1)).toEqual(pick(1));
 		expect(pick(1)).not.toEqual(pick(2));
+	});
+});
+
+describe('glide', () => {
+	const walkers = [walker(0, 0), walker(900, 700), walker(40, 40)];
+	const seats = [
+		{ x: 12, y: 0 },
+		{ x: 0, y: 20 },
+		{ x: 40, y: 40 }
+	];
+	const { tracks, arrivals } = glide(walkers, seats, 1);
+
+	test('どの字も席に着き、遠い字も、長く歩き続けない', () => {
+		tracks.forEach((track, i) => {
+			expect(track.at(-1)).toMatchObject(seats[i]);
+			expect(arrivals[i]).toBe(track.at(-1)!.t);
+			expect(arrivals[i]).toBeLessThanOrEqual(1160);
+			for (let k = 1; k < track.length; k++) expect(track[k].t).toBeGreaterThan(track[k - 1].t);
+		});
+	});
+
+	test('途中で急に速さが変わらない(出だしと着くときは、ゆっくり)', () => {
+		const steps = tracks[1]
+			.slice(1)
+			.map((point, k) => Math.hypot(point.x - tracks[1][k].x, point.y - tracks[1][k].y));
+		for (let k = 1; k < steps.length; k++)
+			expect(Math.abs(steps[k] - steps[k - 1])).toBeLessThan(5);
+		expect(steps.at(-1)).toBeLessThan(5);
 	});
 });
