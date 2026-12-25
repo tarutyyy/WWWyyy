@@ -36,7 +36,7 @@ test('タグクラウドから、タグのページへ移動し、Node が定義
 			.click();
 		await expect(page).toHaveURL(`/tags/${tag.id}`);
 		await expect(page.getByRole('heading', { level: 1, name: tag.name })).toBeVisible();
-		await expect(page.locator('section p')).toHaveText(tag.nodeIds.map(bodyOf));
+		await expect(page.locator('article p')).toHaveText(tag.nodeIds.map(bodyOf));
 	}
 });
 
@@ -117,6 +117,6 @@ test.describe('JavaScript を無効にした場合', () => {
 		await expect(page.getByRole('search')).toHaveCount(0);
 		await page.getByRole('link', { name: first.name }).click();
 		await expect(page).toHaveURL(`/tags/${first.id}`);
-		await expect(page.locator('section p')).toHaveText(first.nodeIds.map(bodyOf));
+		await expect(page.locator('article p')).toHaveText(first.nodeIds.map(bodyOf));
 	});
 });

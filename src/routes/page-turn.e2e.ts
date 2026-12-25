@@ -69,7 +69,10 @@ test('扉からタグへ移っても、組み変わる', async ({ page }) => {
 
 test('紙面から Node を除くと、同じページの中でも、字が組み変わる', async ({ page }) => {
 	await open(page, '/compose');
-	await page.locator('ol.sheet').getByRole('link', { name: '除く' }).first().click();
+	await page.getByRole('button', { name: 'この紙面を組み替える' }).click();
+	await turning(page);
+	await settled(page);
+	await page.locator('article').getByRole('link', { name: '除く' }).first().click();
 	await turning(page);
 	await settled(page);
 });

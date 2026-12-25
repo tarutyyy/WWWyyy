@@ -79,4 +79,5 @@ Node との相互参照、骨格が部分グラフの `Arrangement`。記事は 
 (`/session/[id]/mcp`、`mcp/reader-server.ts`。置き場は D1。未公開)。著者の道具を、読者用の MCP に import しない。
 繋がりの図の表示、Question、Query、動的な再構成、永続化などは未実装(最新の状態は `docs/roadmap.md`)。
 URL の設計(`/articles/[id]`、`/tags/[id]`)は仮のもので、Query が決まってから見直す。
-URL の設計を確かめる試作として、`/compose`(タグで絞る・Node を除く。書き方は仮)がある。記事を作る機能ではない。
+読者は、記事やタグのページを読んだまま、段落を除く・足す・絞ることができる(`src/lib/components/Paper.svelte`、`src/lib/composition.ts`)。
+結果は URL の `?n=` に残る(書き方は仮)。`/compose` は、どの記事にも属さない紙面で、同じ部品を使う。著者の記事を作る機能ではない。

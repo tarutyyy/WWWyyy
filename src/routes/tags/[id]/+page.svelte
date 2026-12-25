@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import type { ResolvedItem } from '#lib/arrangement-resolver.ts';
-	import ArticleBody from '#lib/components/ArticleBody.svelte';
+	import Paper from '#lib/components/Paper.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -15,10 +15,7 @@
 </svelte:head>
 
 <main class="page">
-	<section>
-		<h1>{data.name}</h1>
-		<ArticleBody {items} />
-	</section>
+	<Paper title={data.name} {items} path={resolve('/tags/[id]', { id: data.id })} />
 
 	<nav aria-label="戻る">
 		<a href={resolve('/')}>扉ページ</a>
@@ -31,14 +28,6 @@
 		max-width: 34em;
 		margin: 0 auto;
 		padding: 4rem 1.5rem;
-	}
-
-	h1 {
-		margin-bottom: 2.5rem;
-		font-size: clamp(1.375rem, 1.2rem + 1vw, 1.75rem);
-		font-weight: 500;
-		letter-spacing: 0.1em;
-		line-height: 1.5;
 	}
 
 	nav {

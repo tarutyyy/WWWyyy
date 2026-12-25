@@ -3,12 +3,19 @@
 	import { afterNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { compositionQuery, decodeComposition, encodeComposition } from '../composition';
+	import type { VersionPin } from '../arrangement';
+	import {
+		compositionQuery,
+		decodeComposition,
+		encodeComposition,
+		isSameComposition,
+		pinsOf
+	} from '../composition';
 	import type { PaperState } from '../paper-state';
 
 	// 読者の AI Agent を、この画面につなぐ欄。
 	// - つなぐと、この画面専用の MCP のアドレスができる。読者が、それを AI Agent に渡す。
-	// - AI Agent が紙面を組み替えると、1 秒以内に気づいて `/compose` へ移る(字の組み変えは `+layout.svelte`)。
+	// - AI Agent が紙面を組み替えると、1 秒以内に気づいて、読んでいるページのまま組み替える(扉からは `/compose` へ移る。字の組み変えは `+layout.svelte`)。
 	// - 読者が画面を移ると、今の紙面を伝える(AI Agent は、読者が見ているものから組み替えられる)。
 
 	const storageKey = 'wwwyyy-agent-session';
@@ -26,28 +33,37 @@
 
 	const address = $derived(id === null ? '' : `${page.url.origin}/session/${id}/mcp`);
 
-	/** 今の画面の紙面。`null` は、すべての Node。`undefined` は、紙面として表せない画面。 */
-	function currentPaper(): string | null | undefined {
+	/** 記事やタグのページの、もとの紙面。それ以外のページでは `undefined`。 */
+	function originalPaper(): VersionPin[] | undefined {
 		switch (page.route.id) {
-			case '/':
-				return null;
-			case '/compose': {
-				const n = page.url.searchParams.get('n');
-				return n !== null && decodeComposition(n).problems.length > 0 ? undefined : n;
-			}
 			case '/articles/[id]':
-				return encodeComposition(
-					(page.data as import('../../routes/articles/[id]/$types').PageData).items.flatMap(
-						(item) => (item.kind === 'node' ? [item.node] : [])
-					)
-				);
+				return pinsOf((page.data as import('../../routes/articles/[id]/$types').PageData).items);
 			case '/tags/[id]':
-				return encodeComposition(
-					(page.data as import('../../routes/tags/[id]/$types').PageData).nodes
+				return (page.data as import('../../routes/tags/[id]/$types').PageData).nodes.map(
+					({ id, version }) => ({ id, version })
 				);
 			default:
 				return undefined;
 		}
+	}
+
+	/** 今の画面の紙面。`null` は、すべての Node。`undefined` は、紙面として表せない画面。 */
+	function currentPaper(): string | null | undefined {
+		if (page.route.id === '/') return null;
+		const original = originalPaper();
+		if (original === undefined && page.route.id !== '/compose') return undefined;
+		const n = page.url.searchParams.get('n');
+		if (n !== null) return decodeComposition(n).problems.length > 0 ? undefined : n;
+		return original === undefined ? null : encodeComposition(original);
+	}
+
+	/** 組み替えた紙面の URL。記事やタグを読んでいるときは、そのページのまま組み替える。 */
+	function paperUrl(n: string): string {
+		const { pins } = decodeComposition(n);
+		const original = originalPaper();
+		if (original === undefined) return resolve(`/compose?${compositionQuery(pins)}`);
+		const { pathname } = page.url;
+		return isSameComposition(pins, original) ? pathname : `${pathname}?${compositionQuery(pins)}`;
 	}
 
 	function forget(text: string) {
@@ -65,7 +81,8 @@
 		revision = state.revision;
 		if (state.by !== 'agent' || state.n === null || state.n === currentPaper()) return;
 		message = 'AI Agent が、紙面を組み替えました。';
-		await goto(resolve(`/compose?${compositionQuery(decodeComposition(state.n).pins)}`));
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- `paperUrl` は、解決済みの URL を返す
+		await goto(paperUrl(state.n));
 	}
 
 	function send(path: string, method: string, body?: object) {

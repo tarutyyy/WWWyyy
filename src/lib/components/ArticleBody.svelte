@@ -1,12 +1,16 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import type { ResolvedItem } from '../arrangement-resolver';
+	import type { SprigNode } from '../sprig-node';
 
 	type Props = {
 		/** Arrangement を解決した、読み順の要素(Node と自前の文言)。 */
 		items: readonly ResolvedItem[];
+		/** 段落の終わりに添えるもの(組み替えの操作など)。 */
+		after?: Snippet<[SprigNode]>;
 	};
 
-	let { items }: Props = $props();
+	let { items, after }: Props = $props();
 </script>
 
 <!--
@@ -16,7 +20,7 @@
 <div class="article-body">
 	{#each items as item, index (index)}
 		{#if item.kind === 'node'}
-			<p data-node-id={item.node.id}>{item.node.body}</p>
+			<p data-node-id={item.node.id}>{item.node.body}{@render after?.(item.node)}</p>
 		{:else}
 			<p data-text>{item.text}</p>
 		{/if}

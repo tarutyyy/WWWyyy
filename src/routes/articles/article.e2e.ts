@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 import articles from '../../lib/data/sample/arrangements.json' with { type: 'json' };
+import contentArticles from '../../lib/data/content/arrangements.json' with { type: 'json' };
+import contentNodes from '../../lib/data/content/sprig-nodes.json' with { type: 'json' };
 import nodes from '../../lib/data/sample/sprig-nodes.json' with { type: 'json' };
 
 const bodyOf = (id: string) => nodes.find((node) => node.id === id)!.body;
@@ -79,5 +81,67 @@ test.describe('JavaScript を無効にした場合', () => {
 			await expect(page.getByRole('heading', { level: 1, name: article.title })).toBeVisible();
 			await expect(page.locator('article p')).toHaveText(nodeIdsOf(article).map(bodyOf));
 		}
+	});
+});
+
+test.describe('記事の中での組み替え', () => {
+	const article = contentArticles[0];
+	const path = `/articles/${article.id}`;
+	const contentBody = (id: string) => contentNodes.find((node) => node.id === id)!.body;
+	/** 著者の読み順から、要素を番号で除いた文章。 */
+	const without = (...dropped: number[]) =>
+		article.order
+			.filter((_, index) => !dropped.includes(index))
+			.map((item) => (item.kind === 'node' ? contentBody(item.id!) : item.text!));
+	const paragraphs = (page: import('@playwright/test').Page) =>
+		page.locator('article .article-body p');
+
+	test('段落を除くと、記事のまま組み変わり、足すと、元の記事に戻る', async ({ page }) => {
+		await page.goto(path);
+		await expect(paragraphs(page)).toHaveText(without());
+		await page.getByRole('button', { name: 'この紙面を組み替える' }).click();
+		await page.locator('p[data-node-id="node-3"]').getByRole('link', { name: '除く' }).click();
+		await expect(page).toHaveURL(`${path}?n=node-1@1,node-2@1,node-4@1,node-5@1`);
+		// 題名は記事のまま。除いた段落の前後にあった、著者のつなぎは、流れが変わるので残さない
+		await expect(page.getByRole('heading', { level: 1, name: article.title })).toBeVisible();
+		await expect(page.getByText('組み替えた紙面です。')).toBeVisible();
+		await page.getByRole('button', { name: '組み替えを終える' }).click();
+		const removed = article.order.findIndex((item) => item.id === 'node-3');
+		await expect(paragraphs(page)).toHaveText(without(removed - 1, removed, removed + 1));
+
+		await page.getByRole('button', { name: 'この紙面を組み替える' }).click();
+		await page.getByRole('list', { name: '足せる考え' }).getByRole('link').first().click();
+		await expect(page).toHaveURL(path);
+		await page.getByRole('button', { name: '組み替えを終える' }).click();
+		await expect(paragraphs(page)).toHaveText(without());
+	});
+
+	test('途中の段落を除いても、読んでいる場所から離れない', async ({ page }) => {
+		await page.setViewportSize({ width: 375, height: 600 });
+		await page.goto(path);
+		await page.getByRole('button', { name: 'この紙面を組み替える' }).click();
+		const link = page.locator('p[data-node-id="node-3"]').getByRole('link', { name: '除く' });
+		await link.click();
+		await expect(page).toHaveURL(/\?n=/);
+		await expect(page.locator('html[data-turning]')).toHaveCount(0);
+		expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+	});
+
+	test('組み替えた URL を開くと、同じ紙面が見え、元の記事に戻れる', async ({ page }) => {
+		await page.goto(`${path}?n=node-5@1,node-1@1`);
+		await expect(paragraphs(page)).toHaveText(['node-5', 'node-1'].map(contentBody));
+		await page.getByRole('link', { name: '元の紙面に戻る' }).click();
+		await expect(page).toHaveURL(path);
+		await expect(paragraphs(page)).toHaveText(without());
+	});
+
+	test('著者が繋げた考えを、理由とともに、足せる', async ({ page }) => {
+		await page.goto(`/articles/${first.id}`);
+		await page.getByRole('button', { name: 'この紙面を組み替える' }).click();
+		const list = page.getByRole('list', { name: '足せる考え' });
+		await expect(list).toContainText('二つを合わせると');
+		await list.getByRole('link').first().click();
+		await expect(page.locator('p[data-node-id="sample-node-3"]')).toBeVisible();
+		await expect(page.getByRole('heading', { level: 1, name: first.title })).toBeVisible();
 	});
 });

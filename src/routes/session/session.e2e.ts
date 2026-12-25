@@ -4,7 +4,7 @@ import contentNodes from '../../lib/data/content/sprig-nodes.json' with { type: 
 // 読者の画面と、読者の AI Agent が、MCP でつながること。本番と同じ workerd と D1 で動かす。
 
 const bodyOf = (id: string) => contentNodes.find((node) => node.id === id)!.body;
-const sheet = (page: Page) => page.locator('ol.sheet p');
+const sheet = (page: Page) => page.locator('article p[data-node-id]');
 
 type ToolResult = {
 	isError?: boolean;
@@ -49,21 +49,24 @@ test('AI Agent が組み替えると、読者の画面の字が組み変わり�
 
 	await call(request, address, 'show_paper', { nodeIds: ['node-5', 'node-3'] });
 	await expect(page.locator('[data-animation-layer]')).toHaveCount(2);
-	await expect(page).toHaveURL(/\/compose\?n=node-5@1,node-3@1$/);
+	// 記事を離れずに、その記事のまま組み変わる
+	await expect(page).toHaveURL(/\/articles\/article-1\?n=node-5@1,node-3@1$/);
+	await expect(page.getByRole('heading', { level: 1, name: 'このサイトについて' })).toBeVisible();
 	await expect(sheet(page)).toHaveText([bodyOf('node-5'), bodyOf('node-3')]);
 	await expect(page.locator('[data-animation-layer]')).toHaveCount(0);
 
 	await call(request, address, 'add_to_paper', { nodeId: 'node-1', after: 'node-5' });
 	await expect(sheet(page)).toHaveText(['node-5', 'node-1', 'node-3'].map(bodyOf));
 
-	await page.getByRole('link', { name: '元のページに戻る' }).click();
+	await page.getByRole('link', { name: '元の紙面に戻る' }).click();
 	await expect(page).toHaveURL(/\/articles\/article-1$/);
 	await expect(page.getByRole('heading', { level: 1, name: 'このサイトについて' })).toBeVisible();
 });
 
 test('読者が画面で組み替えると、AI Agent からも、その紙面が見える', async ({ page, request }) => {
 	const address = await connect(page, '/compose?n=node-1@1,node-2@1');
-	await page.locator('li[data-node-id="node-1"]').getByRole('link', { name: '除く' }).click();
+	await page.getByRole('button', { name: 'この紙面を組み替える' }).click();
+	await page.locator('p[data-node-id="node-1"]').getByRole('link', { name: '除く' }).click();
 	await expect(sheet(page)).toHaveText([bodyOf('node-2')]);
 	await expect
 		.poll(async () =>

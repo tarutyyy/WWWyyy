@@ -6,6 +6,7 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import AgentLink from '#lib/components/AgentLink.svelte';
 	import { startTurn, type PageTurn } from '#lib/transition/page-turn.ts';
+	import { setTurnSheet } from '#lib/transition/turn-context.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -13,9 +14,31 @@
 	/** 試作のページ(`/lab/`)は、それぞれが自分の動きを試すので、共通の動きと、AI Agent の欄を加えない。 */
 	const isLab = (routeId: string | null | undefined) => routeId?.startsWith('/lab/') ?? false;
 
-	let sheet: HTMLElement;
+	let sheet: HTMLElement | undefined;
 	/** 動いている組み変え。Svelte の外の要素なので、リアクティブにはしない。 */
 	let turn: PageTurn | undefined;
+
+	const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+	const arrive = (current: PageTurn) => {
+		if (sheet === undefined) current.cancel();
+		else void current.arrive(sheet);
+	};
+
+	// ページを移らずに、紙面の中身だけが変わるときも、同じように組み変える(`Paper.svelte`)。
+	function turnSheet(change: () => void) {
+		// すでに組み変わっている途中なら、その動きに任せる
+		if (turn?.running || still() || sheet === undefined) return change();
+		const current = startTurn(sheet);
+		turn = current;
+		change();
+		void tick().then(() => arrive(current));
+	}
+	setTurnSheet((change) => {
+		// 組み替えた URL を直接開いたときは、中の部品が先に動き始め、`sheet` がまだない。用意されるのを待つ
+		if (sheet === undefined) void tick().then(() => turnSheet(change));
+		else turnSheet(change);
+	});
 
 	// ページを移ると、紙面の字が、次の紙面へ組み変わる(`docs/concept.md` の「世界観: 連続する空間」)。
 	onNavigate((navigation) => {
@@ -24,7 +47,7 @@
 		const { from, to } = navigation;
 		if (from === null || to === null || from.url.href === to.url.href) return;
 		if (isLab(from.route.id) || isLab(to.route.id)) return;
-		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		if (still() || sheet === undefined) return;
 		const current = startTurn(sheet);
 		turn = current;
 		// 移動が取りやめになったり、失敗したりしたら、元に戻す
@@ -33,7 +56,7 @@
 			// 移った後に自分で中身を足す部品(検索欄、`/compose` の紙面)が、組み終わるのを待つ
 			void tick()
 				.then(tick)
-				.then(() => current.arrive(sheet));
+				.then(() => arrive(current));
 		};
 	});
 </script>

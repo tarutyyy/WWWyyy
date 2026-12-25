@@ -21,7 +21,7 @@
   `master` へはまだ反映していません
 - 実装済み(Step 3 のモデルの移行): Node の版・著者・日時、Edge(`CombinationEdge`。複数の Node を結ぶ関係)と、
   Node との相互参照、Arrangement(骨格の部分グラフと読み順)。記事は Arrangement で表しています。画面の表示は変わっていません
-- 試作(Step 4): `/compose` で、タグで絞る・Node を除くと、URL が結果(Node の ID と版)になり、その URL で同じ紙面に戻れます。URL の書き方は仮のものです。記事を作る機能ではありません
+- 組み替え: 記事やタグのページを読んだまま、段落を除く・足す・タグで絞ることができます(「この紙面を組み替える」)。題名と組版はそのままで、いつでも元の紙面に戻れます。結果(Node の ID と版)は URL の `?n=` に残り、その URL で同じ紙面を開けます。URL の書き方は仮のものです。どの記事にも属さない紙面は `/compose` で開きます
 - 未実装: 繋がりの図の表示、Question、Query、動的な再構成、永続化、目次、文字遷移エンジン、アクセスカウンターなど(計画は [docs/roadmap.md](docs/roadmap.md))
 - `workers.dev` のアドレスは使いません(`cloudflare.config.ts` で `workersDev: false`)
 - 公開中: https://www.tarutyyy.boo(独自ドメイン。`cloudflare.config.ts` の `domains` で設定しています)。

@@ -10,7 +10,8 @@ const nodeItem = (id: string, body: string): ResolvedItem => ({
 });
 
 function renderHtml(items: ResolvedItem[]): string {
-	return render(ArticleBody, { props: { items } }).body;
+	// Svelte が、あとで動かすために入れる目印(コメント)は、読者に見えないので除く。本文の `<` は書き換えられるので、本文は消えない
+	return render(ArticleBody, { props: { items } }).body.replace(/<!--.*?-->/g, '');
 }
 
 describe('ArticleBody', () => {
