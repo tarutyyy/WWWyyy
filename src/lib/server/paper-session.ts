@@ -54,6 +54,7 @@ export async function createSession(db: D1Database, n: string | null): Promise<s
 
 /** 今の紙面を読む。ID がない、または期限が切れていれば `undefined`。 */
 export async function readSession(db: D1Database, id: string): Promise<PaperState | undefined> {
+	if (!/^[0-9a-f]{32}$/.test(id)) return undefined; // この形の ID しか作らない
 	await prepare(db);
 	const row = await db
 		.prepare(

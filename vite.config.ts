@@ -80,6 +80,21 @@ export default defineConfig(({ command }) => ({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 			adapter: adapter(),
+			// 読み込んでよいのは、このサイトのものだけ。AI の補足などから、よそのスクリプトが動いたり、
+			// よそへデータが送られたりしないようにする(補足は文字としてしか出さないが、二重に守る)。
+			csp: {
+				mode: 'hash',
+				directives: {
+					'default-src': ['none'],
+					'script-src': ['self'],
+					// 字を 1 つずつ置く動きと、タグの大きさが、要素の style を使う
+					'style-src': ['self', 'unsafe-inline'],
+					'img-src': ['self', 'data:'],
+					'connect-src': ['self'],
+					'base-uri': ['none'],
+					'form-action': ['self']
+				}
+			},
 			prerender: {
 				// 記事とタグのページは、データの分だけ生成する。データがないとき(本番のビルドで、本物のデータが
 				// まだ空のとき)は、1 ページも生成されない。それは正常なので、この 2 つに限って許す。
