@@ -1,13 +1,14 @@
 import type { Arrangement } from '#lib/arrangement.ts';
+import type { CombinationEdge } from '#lib/combination-edge.ts';
 import type { SprigNode } from '#lib/sprig-node.ts';
 import { createTagsByNode } from '#lib/tag-resolver.ts';
 import { tags } from '#lib/tags.ts';
 import { latestVersions } from '#lib/version-integrity.ts';
-import { sample, site } from '#lib/site-data.ts';
-import { contentStore, readArrangements } from './data-store.ts';
+import { site } from '#lib/site-data.ts';
 
 // MCP の道具の中身。サーバー(`server.ts`)から切り離した、読むだけの関数にしてある(データは変更しない)。
 // 試作の `src/lib` と、サイトのデータ(`site-data.ts`)を、そのまま使う。
+// 読者用の MCP は、サイトの Worker で動くので、ファイルを読むもの(`data-store.ts`)は import しない。
 // `#lib/articles.ts` は Vite の仮想モジュールを読むので、`tsx` で動く MCP サーバーからは import しない。
 
 const tagsByNode = createTagsByNode(tags);
@@ -20,6 +21,20 @@ export function listNodes(nodes: readonly SprigNode[] = site.nodes) {
 		body,
 		tags: tagsByNode(id).map((tag) => ({ id: tag.id, name: tag.name }))
 	}));
+}
+
+/** すべての Edge の最新の版。`nodeId` を指定すると、その Node が始点か終点にあるものだけ。 */
+export function listEdges(source: readonly CombinationEdge[] = site.edges, nodeId?: string) {
+	return latestVersions(source)
+		.filter(({ tail, head }) => nodeId === undefined || [...tail, ...head].includes(nodeId))
+		.map(({ id, version, tail, head, predicate, reason }) => ({
+			id,
+			version,
+			tail,
+			head,
+			predicate,
+			reason
+		}));
 }
 
 /** すべてのタグ。名前、別名、結びつく Node の ID つき。 */
@@ -60,9 +75,8 @@ export function getArticle(id: string, source: readonly Arrangement[] = site.arr
 	};
 }
 
-/** 記事がどこのデータか。本物のデータ(content)、サンプルデータ(sample)、試作用(trial)。 */
+/** 記事がどこのデータか。ID の印で分かる(`docs/model.md`)。印なしは、本物のデータ(content)。 */
 function originOf(id: string): 'content' | 'sample' | 'trial' {
-	if (readArrangements(contentStore()).some((article) => article.id === id)) return 'content';
-	if (sample.arrangements.some((article) => article.id === id)) return 'sample';
-	return 'trial';
+	if (id.startsWith('sample-')) return 'sample';
+	return id.startsWith('trial-') ? 'trial' : 'content';
 }

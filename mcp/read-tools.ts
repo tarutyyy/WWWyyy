@@ -1,10 +1,11 @@
 import type { Arrangement } from '#lib/arrangement.ts';
+import type { CombinationEdge } from '#lib/combination-edge.ts';
 import type { SprigNode } from '#lib/sprig-node.ts';
 import * as z from 'zod';
 import { add, exclude, getComposition, narrow, siteUrl } from './composition-tools.ts';
 import type { ToolDefinition } from './permissions.ts';
 import { reply, respond } from './reply.ts';
-import { getArticle, listArticles, listNodes, listTags } from './tools.ts';
+import { getArticle, listArticles, listEdges, listNodes, listTags } from './tools.ts';
 
 // 誰でも使える道具(権限 `anyone`)。読むか、紙面を組み替えるだけで、データは変更しない。
 
@@ -15,10 +16,11 @@ const compositionArg = z
 		'組み替え中の紙面。前の道具の結果の composition を、そのまま渡す(例: node-1@1,node-2@1)。省略すると、すべての Node の最新の版から始める。'
 	);
 
-/** 誰でも使える道具。`getNodes` は、紙面を作る Node の一覧を、呼ばれるたびに返す。 */
-export const createReadTools = (
-	getNodes: () => readonly SprigNode[],
-	getArticles?: () => readonly Arrangement[]
+/** サイトのデータを読む道具。一覧を渡すと、呼ばれるたびに、それを読む。省略すると、サイトのデータ。 */
+export const createLibraryTools = (
+	getNodes?: () => readonly SprigNode[],
+	getArticles?: () => readonly Arrangement[],
+	getEdges?: () => readonly CombinationEdge[]
 ): ToolDefinition[] => [
 	{
 		permission: 'anyone',
@@ -31,7 +33,7 @@ export const createReadTools = (
 						'すべての Node(思考の単位)の最新の版を返す。ID・版・本文・結びつくタグを含む。データは変更しない。',
 					annotations: { readOnlyHint: true }
 				},
-				() => reply({ nodes: listNodes(getNodes()) })
+				() => reply({ nodes: listNodes(getNodes?.()) })
 			);
 		}
 	},
@@ -86,6 +88,31 @@ export const createReadTools = (
 			);
 		}
 	},
+	{
+		permission: 'anyone',
+		register: (server) => {
+			server.registerTool(
+				'list_edges',
+				{
+					title: '繋がりの一覧',
+					description:
+						'著者が見いだした、Node どうしの関係(Edge)の最新の版を返す。始点(tail)と終点(head)の Node の ID、関係の種類(predicate)、理由(reason)を含む。nodeId を指定すると、その Node が関わるものだけ。データは変更しない。',
+					inputSchema: z.object({
+						nodeId: z.string().optional().describe('この Node が、始点か終点にあるものだけを返す。')
+					}),
+					annotations: { readOnlyHint: true }
+				},
+				({ nodeId }) => reply({ edges: listEdges(getEdges?.(), nodeId) })
+			);
+		}
+	}
+];
+
+/**
+ * 紙面の文字列を受け渡して、組み替える道具(手元の MCP で使う。画面とはつながらない)。
+ * `getNodes` は、紙面を作る Node の一覧を、呼ばれるたびに返す。
+ */
+export const createCompositionTools = (getNodes: () => readonly SprigNode[]): ToolDefinition[] => [
 	{
 		permission: 'anyone',
 		register: (server) => {
