@@ -34,7 +34,7 @@ test('同じ Node を含む、異なる記事を閲覧できる', async ({ page 
 		.getByRole('link', { name: second.title })
 		.click();
 	await expect(page).toHaveURL(`/articles/${second.id}`);
-	await expect(page.getByText(bodyOf(sharedId))).toBeVisible();
+	await expect(page.locator('article').getByText(bodyOf(sharedId))).toBeVisible();
 });
 
 test('記事の一覧では、今読んでいる記事だけが現在位置として示される', async ({ page }) => {

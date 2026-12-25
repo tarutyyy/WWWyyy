@@ -1,0 +1,61 @@
+// ページを移るとき(または、同じページの紙面が組み替わるとき)に、旧の紙面の字を、新の紙面へ組み変える。
+// 試作(`/lab/transition-05`)で確かめた仕組みを、本物のページで使える部品にしたもの。
+// 1. `startTurn`: 旧の紙面の複製を、見えている位置のまま残し、本物の紙面を隠す(`html[data-turning]`)。
+// 2. `arrive`: 新の紙面の複製を作り、字が自分たちで組み変わる(`gathering.ts`)。
+// 3. 組み上がるか、`cancel` を呼ぶと、複製を外し、本物の紙面を見せる。
+import { assemble } from './gathering.ts';
+import { mountReplica } from './replica.ts';
+
+/**
+ * どの紙面(扉・記事・タグ・組み替え)も、同じ決まりで組み変える。紙面の種類や字の数で、動きを変えない。
+ * 字は、どれだけ遠い席にも気づく。字の多い紙面では、歩く字の数を `crowd` までに抑える。
+ */
+const manner = { smooth: true, resize: true, reach: Infinity, crowd: 120 };
+
+export interface PageTurn {
+	/** 新の紙面ができたら呼ぶ。組み上がると、解決する。 */
+	arrive(root: Element): Promise<void>;
+	/** すぐに終わらせて、本物の紙面を見せる。何度呼んでもよい。 */
+	cancel(): void;
+}
+
+export function startTurn(root: Element): PageTurn {
+	const page = document.documentElement;
+	const from = mountReplica(root, document.body, { fixtures: true });
+	const scrolledFrom = window.scrollY;
+	const layers = [from.layer];
+	let animations: Animation[] = [];
+	let over = false;
+	page.dataset.turning = '';
+
+	function cancel() {
+		if (over) return;
+		over = true;
+		for (const animation of animations) animation.cancel();
+		for (const layer of layers) layer.remove();
+		delete page.dataset.turning;
+	}
+
+	async function arrive(newRoot: Element) {
+		if (over) return;
+		try {
+			const to = mountReplica(newRoot, document.body, { fixtures: true });
+			layers.push(to.layer);
+			// 旧の複製は、移る前に見えていた位置のまま見せる(スクロールの位置が変わった分だけ、ずらす)。
+			// 新の紙面の方が長くても、旧の字が、箱の外で切り取られないように、箱を広げる。
+			const shift = window.scrollY - scrolledFrom;
+			const { style } = from.layer;
+			style.translate = `0 ${shift}px`;
+			style.width = `${Math.max(parseFloat(style.width), page.scrollWidth)}px`;
+			style.height = `${Math.max(parseFloat(style.height), page.scrollHeight - shift)}px`;
+			const glyphs = from.glyphs.map((glyph) => ({ ...glyph, y: glyph.y + shift }));
+			animations = assemble({ layer: from.layer, glyphs }, to, manner).animations;
+			// 途中で取り消すと、`finished` は失敗になる。それは異常ではない。
+			await Promise.allSettled(animations.map((animation) => animation.finished));
+		} finally {
+			cancel();
+		}
+	}
+
+	return { arrive, cancel };
+}
