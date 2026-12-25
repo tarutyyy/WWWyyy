@@ -60,9 +60,9 @@ const vanish = 220;
 const emerge = 280;
 const firstRow = 160;
 const rowStep = 28;
-/** 線が消える時間と、現れる時間(ミリ秒)。 */
-const leaveTime = 320;
-const enterTime = 480;
+/** 線が縮む時間と、広がる時間(ミリ秒)。 */
+const shrinkTime = 320;
+const spreadTime = 480;
 
 export interface Gathering {
 	readonly animations: Animation[];
@@ -75,19 +75,19 @@ export interface Gathering {
 	readonly end: number;
 }
 
-/** 線(下線、罫線、入力欄の枠)が、すっと消える。 */
-const fadeOut = (line: HTMLElement) =>
-	line.animate([{ opacity: 1 }, { opacity: 0 }], {
-		duration: leaveTime,
+/** 線(下線、罫線、入力欄の枠)が、真ん中へ向かって横に縮み、消える。 */
+const shrink = (line: HTMLElement) =>
+	line.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], {
+		duration: shrinkTime,
 		easing: 'ease-in-out',
 		fill: 'both'
 	});
 
-/** 線が、少しずつ現れる。 */
-const fadeIn = (line: HTMLElement, delay: number) =>
-	line.animate([{ opacity: 0 }, { opacity: 1 }], {
+/** 線が、真ん中から横に広がり、現れる。 */
+const spread = (line: HTMLElement, delay: number) =>
+	line.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], {
 		delay,
-		duration: enterTime,
+		duration: spreadTime,
 		easing: 'ease-out',
 		fill: 'both'
 	});
@@ -329,7 +329,7 @@ export function assemble(
 		...layer.querySelectorAll<HTMLElement>(selector)
 	];
 	for (const line of lines(from.layer, '[data-decoration], [data-fixture]'))
-		animations.push(smooth ? fadeOut(line) : line.animate(hidden, whole));
+		animations.push(smooth ? shrink(line) : line.animate(hidden, whole));
 	// 下線は、滑らかに組み変えるときは、その字がそろうのに合わせて引く。そうでなければ、最後に引く
 	const underlined = [...new Set(to.glyphs.map((glyph) => glyph.run))].filter(
 		(run) => run.decoration !== null
@@ -356,11 +356,11 @@ export function assemble(
 			return;
 		}
 		const delay = ready.get(underlined[n]) ?? 0;
-		end = Math.max(end, delay + enterTime);
-		animations.push(fadeIn(line, delay));
+		end = Math.max(end, delay + spreadTime);
+		animations.push(spread(line, delay));
 	});
-	// 罫線と枠は、旧の線が消えてから現れる(字でないものは、`fixtures` を付けた複製にだけある)
-	for (const line of lines(to.layer, '[data-fixture]')) animations.push(fadeIn(line, leaveTime));
+	// 罫線と枠は、旧の線が縮みきってから広がる(字でないものは、`fixtures` を付けた複製にだけある)
+	for (const line of lines(to.layer, '[data-fixture]')) animations.push(spread(line, shrinkTime));
 
 	return {
 		animations,

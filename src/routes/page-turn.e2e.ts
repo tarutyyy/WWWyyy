@@ -15,14 +15,19 @@ async function open(page: Page, path: string) {
 async function turning(page: Page) {
 	await expect(layers(page)).toHaveCount(2);
 	// 字が、その場で消えたり現れたりするだけでなく、旧の紙面から新の紙面へ歩いていること
-	const walkers = await page.evaluate(() => {
+	// 線(下線、罫線、枠)が、横に縮み、広がっていること
+	const { walkers, lines } = await page.evaluate(() => {
 		const starts = document.getAnimations().map(({ effect }) => {
 			const first = effect instanceof KeyframeEffect ? effect.getKeyframes()[0] : undefined;
 			return String(first?.transform ?? '');
 		});
-		return starts.filter((transform) => transform.startsWith('translate')).length;
+		return {
+			walkers: starts.filter((transform) => transform.startsWith('translate')).length,
+			lines: [...new Set(starts.filter((transform) => transform.startsWith('scaleX')))].sort()
+		};
 	});
 	expect(walkers).toBeGreaterThan(5);
+	expect(lines).toEqual(['scaleX(0)', 'scaleX(1)']);
 	await expect(page.locator('main')).toHaveCSS('visibility', 'hidden');
 }
 
