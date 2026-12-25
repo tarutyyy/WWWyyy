@@ -9,8 +9,8 @@ export interface AgentNote {
 	readonly text: string;
 }
 
-/** 1 つの画面に添えられる補足の数と、1 つの長さ(字)の上限。 */
-export const noteLimits = { count: 20, length: 400 } as const;
+/** 1 つの画面に添えられる補足の数と、1 つの長さ(字)・行数の上限。著者の文章を、補足で埋もれさせないため。 */
+export const noteLimits = { count: 20, length: 400, lines: 10 } as const;
 
 /**
  * 読者の画面と、読者の AI Agent が共有する、今の紙面。

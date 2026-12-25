@@ -31,7 +31,7 @@ export const createLibraryTools = (
 					title: 'Node の一覧',
 					description:
 						'すべての Node(思考の単位)の最新の版を返す。ID・版・本文・結びつくタグを含む。データは変更しない。',
-					annotations: { readOnlyHint: true }
+					annotations: { readOnlyHint: true, openWorldHint: false }
 				},
 				() => reply({ nodes: listNodes(getNodes?.()) })
 			);
@@ -46,7 +46,7 @@ export const createLibraryTools = (
 					title: 'タグの一覧',
 					description:
 						'すべてのタグを返す。ID・名前・別名・結びつく Node の ID を含む。データは変更しない。',
-					annotations: { readOnlyHint: true }
+					annotations: { readOnlyHint: true, openWorldHint: false }
 				},
 				() => reply({ tags: listTags() })
 			);
@@ -61,7 +61,7 @@ export const createLibraryTools = (
 					title: '記事の一覧',
 					description:
 						'すべての記事を返す。ID・タイトル・主題(あれば)と、読み順(Node の ID と記事が固定した版、自前の文言)を含む。データは変更しない。',
-					annotations: { readOnlyHint: true }
+					annotations: { readOnlyHint: true, openWorldHint: false }
 				},
 				() => reply({ articles: listArticles(getArticles?.()) })
 			);
@@ -77,7 +77,7 @@ export const createLibraryTools = (
 					description:
 						'記事 1 本の全体を返す。list_articles の内容に加えて、骨格(固定した Node と Edge の ID と版)、図を見せるか、本物のデータの記事(content)か、サンプルデータの記事(sample)か、試作用(trial)かを含む。データは変更しない。',
 					inputSchema: z.object({ id: z.string().describe('記事の ID。') }),
-					annotations: { readOnlyHint: true }
+					annotations: { readOnlyHint: true, openWorldHint: false }
 				},
 				({ id }) => {
 					const article = getArticle(id, getArticles?.());
@@ -100,7 +100,7 @@ export const createLibraryTools = (
 					inputSchema: z.object({
 						nodeId: z.string().optional().describe('この Node が、始点か終点にあるものだけを返す。')
 					}),
-					annotations: { readOnlyHint: true }
+					annotations: { readOnlyHint: true, openWorldHint: false }
 				},
 				({ nodeId }) => reply({ edges: listEdges(getEdges?.(), nodeId) })
 			);
@@ -123,7 +123,7 @@ export const createCompositionTools = (getNodes: () => readonly SprigNode[]): To
 					description:
 						'紙面(Node の ID と版の列)を読み、Node の本文と、ブラウザで開ける URL を返す。URL の先頭は、既定では開発サーバー。試作用の Node(著者モードで作ったもの)を含む紙面は、開発サーバーでだけ開ける。n を省略すると、すべての Node の最新の版。データは変更しない。',
 					inputSchema: z.object({ n: compositionArg }),
-					annotations: { readOnlyHint: true }
+					annotations: { readOnlyHint: true, openWorldHint: false }
 				},
 				({ n }) => respond(getComposition(n, siteUrl(), getNodes()))
 			);
@@ -142,7 +142,7 @@ export const createCompositionTools = (getNodes: () => readonly SprigNode[]): To
 						n: compositionArg,
 						tagId: z.string().describe('絞るタグの ID。list_tags で調べられる。')
 					}),
-					annotations: { readOnlyHint: true }
+					annotations: { readOnlyHint: true, openWorldHint: false }
 				},
 				({ n, tagId }) => respond(narrow(n, tagId, siteUrl(), getNodes()))
 			);
@@ -161,7 +161,7 @@ export const createCompositionTools = (getNodes: () => readonly SprigNode[]): To
 						n: compositionArg,
 						nodeId: z.string().describe('除く Node の ID。')
 					}),
-					annotations: { readOnlyHint: true }
+					annotations: { readOnlyHint: true, openWorldHint: false }
 				},
 				({ n, nodeId }) => respond(exclude(n, nodeId, siteUrl(), getNodes()))
 			);
@@ -184,7 +184,7 @@ export const createCompositionTools = (getNodes: () => readonly SprigNode[]): To
 							.optional()
 							.describe('この Node の直後に置く。紙面にある Node の ID。省略すると末尾。')
 					}),
-					annotations: { readOnlyHint: true }
+					annotations: { readOnlyHint: true, openWorldHint: false }
 				},
 				({ n, nodeId, after }) => respond(add(n, nodeId, after, siteUrl(), getNodes()))
 			);

@@ -185,7 +185,7 @@ claude mcp add --transport http wwwyyy-reader <表示されたアドレス>
 
 使える道具は、読む道具(上の表)と、`get_current_paper`、`show_paper`、`narrow_paper`、`exclude_from_paper`、`add_to_paper`、`add_note`、`remove_note` です。
 
-`add_note` は、紙面にある Node の直後に、AI の書いた補足を添えます(1 つ 400 字、1 つの画面に 20 個まで)。「AI の補足」と明示し、著者の文章(明朝)と
+`add_note` は、紙面にある Node の直後に、AI の書いた補足を添えます(1 つ 400 字・10 行、1 つの画面に 20 個まで)。「AI の補足」と明示し、著者の文章(明朝)と
 書体(ゴシック)で分けます。その読者の画面にだけ出て、URL には残らず、画面を開き直すか、つながりを切ると消えます。読者も、補足の「消す」で消せます。
 
 置き場には D1 を使います。設定は `cloudflare.config.ts` にあり、デプロイのときに自動で作られます(まだデプロイしていません)。

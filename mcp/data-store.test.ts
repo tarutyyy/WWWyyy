@@ -403,3 +403,23 @@ describe('本物のデータに書く', () => {
 		);
 	});
 });
+
+describe('見えない文字', () => {
+	test('隠れた命令が混ざった文章は、書かずに知らせる', () => {
+		const store = trialStore(dir);
+		const hidden = '考え\u200B\u{E0041}';
+		const node = createNode(hidden, { store });
+		expect(!node.ok && node.message).toContain('U+200B, U+E0041');
+		const edge = createEdge(
+			{ tail: ['sample-node-1'], head: ['sample-node-2'], predicate: '考察', reason: hidden },
+			{ store }
+		);
+		expect(!edge.ok && edge.message).toContain('U+200B');
+		const article = createArticle(
+			{ title: '題', items: [{ nodeId: 'sample-node-1' }, { text: hidden }] },
+			{ store }
+		);
+		expect(!article.ok && article.message).toContain('U+200B');
+		expect(readNodes(store)).toEqual([]);
+	});
+});

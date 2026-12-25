@@ -6,6 +6,7 @@ import { findArrangementProblems } from '#lib/arrangement-integrity.ts';
 import type { CombinationEdge } from '#lib/combination-edge.ts';
 import { createCombinationEdgeLookup } from '#lib/combination-edge-resolver.ts';
 import { findCombinationEdgeProblems } from '#lib/combination-edge-integrity.ts';
+import { findHiddenCharacters } from '#lib/plain-text.ts';
 import { sample } from '#lib/site-data.ts';
 import { createSprigNodeLookup, findSprigNodeProblems } from '#lib/sprig-node-lookup.ts';
 import type { SprigNode } from '#lib/sprig-node.ts';
@@ -131,6 +132,19 @@ const timestamp = (now: () => Date) =>
 		.toISOString()
 		.replace(/\.\d{3}Z$/, 'Z');
 
+/**
+ * 見えない字が紛れていれば、書かずに知らせる。ここに書いた文章は、公開すると、すべての読者の AI Agent が読む。
+ * 著者の AI Agent がほかから写した文章に、隠れた命令が混ざっていても、著者は見て気づけないため。
+ */
+function hiddenIn(...texts: readonly string[]): { ok: false; message: string } | undefined {
+	const found = [...new Set(texts.flatMap(findHiddenCharacters))];
+	if (found.length === 0) return undefined;
+	return {
+		ok: false,
+		message: `見えない文字が含まれています: ${found.join(', ')}。取り除いてください。`
+	};
+}
+
 /** 書き込みの道具に共通の指定。 */
 type WriteOptions = { store?: Store; author?: string; now?: () => Date };
 
@@ -139,6 +153,8 @@ export function createNode(body: string, options: WriteOptions = {}): Outcome<{ 
 	const { store = defaultStore(), author = 'tarutyyy', now = () => new Date() } = options;
 	const text = body.trim();
 	if (text === '') return { ok: false, message: '本文が空です。' };
+	const hidden = hiddenIn(text);
+	if (hidden !== undefined) return hidden;
 	const base = baseOf(store);
 	const own = readNodes(store);
 	const node: SprigNode = {
@@ -165,6 +181,8 @@ export function createEdge(
 	const { store = defaultStore(), author = 'tarutyyy', now = () => new Date() } = options;
 	const predicate = input.predicate.trim();
 	if (predicate === '') return { ok: false, message: '述語(predicate)が空です。' };
+	const hidden = hiddenIn(predicate, input.reason ?? '');
+	if (hidden !== undefined) return hidden;
 	const base = baseOf(store);
 	const own = readEdges(store);
 	const edge: CombinationEdge = {
@@ -208,6 +226,8 @@ function buildArticle(
 ): Outcome<{ article: Arrangement }> {
 	const title = input.title.trim();
 	if (title === '') return { ok: false, message: 'タイトルが空です。' };
+	const hidden = hiddenIn(title, ...input.items.map((item) => ('text' in item ? item.text : '')));
+	if (hidden !== undefined) return hidden;
 	if (input.items.length === 0) return { ok: false, message: '読み順が空です。' };
 
 	const order: ArrangementItem[] = [];
