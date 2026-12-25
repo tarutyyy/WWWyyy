@@ -1,6 +1,12 @@
 import { expect, test } from '@playwright/test';
-import nodes from '../../lib/data/sample/sprig-nodes.json' with { type: 'json' };
-import tags from '../../lib/data/sample/tags.json' with { type: 'json' };
+import contentNodes from '../../lib/data/content/sprig-nodes.json' with { type: 'json' };
+import contentTags from '../../lib/data/content/tags.json' with { type: 'json' };
+import sampleNodes from '../../lib/data/sample/sprig-nodes.json' with { type: 'json' };
+import sampleTags from '../../lib/data/sample/tags.json' with { type: 'json' };
+
+// サイトと同じ順(本物のデータ、サンプルデータ)に並べる(`site-data.ts`)。
+const nodes = [...contentNodes, ...sampleNodes];
+const tags = [...contentTags, ...sampleTags];
 
 const bodyOf = (id: string) => nodes.find((node) => node.id === id)!.body;
 const allIds = nodes.map((node) => node.id);
