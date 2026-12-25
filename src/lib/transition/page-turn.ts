@@ -13,6 +13,8 @@ import { mountReplica } from './replica.ts';
 const manner = { autonomous: true, resize: true, reach: Infinity, crowd: 80 };
 
 export interface PageTurn {
+	/** まだ終わっていないか。 */
+	readonly running: boolean;
 	/** 新の紙面ができたら呼ぶ。組み上がると、解決する。 */
 	arrive(root: Element): Promise<void>;
 	/** すぐに終わらせて、本物の紙面を見せる。何度呼んでもよい。 */
@@ -57,5 +59,11 @@ export function startTurn(root: Element): PageTurn {
 		}
 	}
 
-	return { arrive, cancel };
+	return {
+		get running() {
+			return !over;
+		},
+		arrive,
+		cancel
+	};
 }

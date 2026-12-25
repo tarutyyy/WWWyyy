@@ -73,6 +73,9 @@ const spreadTime = 360;
 const composeStart = 480;
 const rowInterval = 60;
 const composeSpan = 720;
+/** 変わらない行を、行ごと送り始める時刻と、送る時間(ミリ秒)。使わない字が消えてから送る。 */
+const feedStart = 300;
+const feedTime = 460;
 /** 差し込みと締めの緩急。すっと入って、ぴたりと止まる(跳ねない)。 */
 const press = 'cubic-bezier(0.2, 0.7, 0.2, 1)';
 
@@ -118,6 +121,47 @@ const spread = (line: HTMLElement, delay: number) =>
 	});
 
 /**
+ * 旧と新で、字も字間も同じ行を探し、字の番号を対にする。並びの順は変えない(入れ替わった行は、組み直す)。
+ * どちらの行も見えていなければ、対にしない(動かす必要がないため)。
+ */
+function keepRows(
+	from: readonly Glyph[],
+	to: readonly Glyph[],
+	{ top, bottom }: { top: number; bottom: number }
+): Map<number, number> {
+	const rowsOf = (glyphs: readonly Glyph[]) => {
+		const rows: { name: string; y: number; members: number[] }[] = [];
+		glyphs.forEach((glyph, i) => {
+			const last = rows[rows.length - 1];
+			const row =
+				last !== undefined && Math.abs(last.y - glyph.y) < 1
+					? last
+					: { name: '', y: glyph.y, members: [] };
+			if (row !== last) rows.push(row);
+			row.members.push(i);
+			row.name += `${glyph.text}${glyph.x.toFixed(0)} `;
+		});
+		return rows.map((row) => ({
+			...row,
+			name: `${row.name}${glyphKey(glyphs[row.members[0]])}`
+		}));
+	};
+	const visible = (y: number) => y >= top - 40 && y <= bottom;
+	const kept = new Map<number, number>();
+	const old = rowsOf(from);
+	let next = 0;
+	for (const row of rowsOf(to)) {
+		if (row.members.length < 3) continue;
+		const found = old.findIndex((other, k) => k >= next && other.name === row.name);
+		if (found < 0) continue;
+		next = found + 1;
+		if (!visible(row.y) && !visible(old[found].y)) continue;
+		row.members.forEach((j, n) => kept.set(old[found].members[n], j));
+	}
+	return kept;
+}
+
+/**
  * 旧の複製 `from` の字を動かして、新の複製 `to` の紙面にする。2 つの層は、重ねて見せておく。
  * 旧の字の座標は、今のページの座標に合わせておく(ページを移って、スクロールの位置が変わったときなど)。
  */
@@ -138,6 +182,12 @@ export function assemble(
 	const top = window.scrollY;
 	const bottom = top + window.innerHeight;
 
+	/** 旧の字と、同じ行のまま送られる新の字の番号。 */
+	const kept = autonomous
+		? keepRows(from.glyphs, to.glyphs, { top, bottom })
+		: new Map<number, number>();
+	const keptSeats = new Set(kept.values());
+
 	const blocks = new Map<Element, number>();
 	const toGlyphs = to.glyphs.map((glyph, j) => {
 		const element = glyph.run.element.closest(blockSelector) ?? glyph.run.element;
@@ -148,7 +198,7 @@ export function assemble(
 			x: glyph.x,
 			y: glyph.y,
 			block,
-			movable: movable?.to[j] ?? true
+			movable: movable?.to[j] ?? !keptSeats.has(j)
 		};
 	});
 	// どの字がどの席を目指すかの見当だけを借りる(時刻と道筋は使わない)。
@@ -158,7 +208,7 @@ export function assemble(
 			key: keyOf(glyph),
 			x: glyph.x,
 			y: glyph.y,
-			movable: movable?.from[i] ?? (glyph.y >= top && glyph.y <= bottom)
+			movable: movable?.from[i] ?? (glyph.y >= top && glyph.y <= bottom && !kept.has(i))
 		})),
 		toGlyphs,
 		{
@@ -277,6 +327,18 @@ export function assemble(
 		seated[j] = true;
 	});
 
+	// 変わらない行の字は、ばらさずに、行ごと送る
+	for (const [i, j] of kept) {
+		const [a, b] = [from.glyphs[i], to.glyphs[j]];
+		scales[i] = 1;
+		colors[i] = b.run.style.color;
+		seated[j] = true;
+		tracks[i] =
+			Math.hypot(a.x - b.x, a.y - b.y) < 0.5
+				? [{ t: 0, x: b.x, y: b.y }]
+				: [{ t: 0, x: a.x, y: a.y }, ...follow([a, b], feedStart, feedTime)];
+	}
+
 	// 本文は行ごとに生成する。その行へ歩いてくる字がそろったら、ほかの行を待たずに、間を空けて、残りの字を 1 字ずつ出す
 	const births: number[] = [];
 	for (const row of rows) {
@@ -309,7 +371,9 @@ export function assemble(
 	/** 旧の字ごとの、席に入り終える時刻。 */
 	const inserted: number[] = [];
 	if (autonomous) {
-		const inView = rows.filter((row) => visible(row.y)).sort((a, b) => a.y - b.y);
+		const inView = rows
+			.filter((row) => visible(row.y) && !row.members.every((j) => keptSeats.has(j)))
+			.sort((a, b) => a.y - b.y);
 		const interval = Math.min(rowInterval, composeSpan / Math.max(1, inView.length));
 		const seatOf = new Map(bodyPairs.map(([, j], seat) => [j, seat]));
 		rows.forEach((row) => {
