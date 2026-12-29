@@ -106,6 +106,7 @@ export default defineConfig(({ command }) => ({
 		})
 	],
 	test: {
+		maxWorkers: 2,
 		expect: { requireAssertions: true },
 		// 現時点では単体テストの対象となる純粋なロジックがない(文字遷移エンジンの着手時に追加する)
 		passWithNoTests: true,

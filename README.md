@@ -74,6 +74,10 @@ nix flake archive --option substitute false
 | `pnpm run test:e2e`  | Playwright によるブラウザテスト(build と preview を含む)                           |
 | `pnpm run test`      | 単体テストと e2e テストの両方                                                      |
 
+ローカルでテスト全体の負荷を制限するには、systemd のユーザー単位で `~/.config/systemd/user/wwwyyytests.slice` に
+`[Slice]` と `CPUQuota=150%`、`MemoryMax=3G` などを各行に書き、`systemctl --user daemon-reload` を実行します。
+上記のテストコマンドはこのファイルがあれば同じ slice を共有します。Playwright や Vitest の直接起動には適用されません。
+
 e2e テストは Playwright 同梱のブラウザをダウンロードせず、システムの Google Chrome を使います。
 Chrome が `google-chrome-stable` として入っていない環境では、`playwright.config.ts` の `channel` を調整してください。
 
