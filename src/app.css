@@ -19,8 +19,9 @@
 }
 
 html {
-	/* ページの長さでスクロールバーが出たり消えたりしても、紙面が横にずれないように、場所をいつも空けておく。 */
-	scrollbar-gutter: stable;
+	/* 紙面の横に、紙ではないものを見せない。スクロールの操作は、そのまま使える。
+	   バーが場所を取らないので、ページの長さが変わっても、紙面は横にずれない。 */
+	scrollbar-width: none;
 	background-color: var(--paper);
 	color: var(--ink);
 	font-family: var(--font-serif);
