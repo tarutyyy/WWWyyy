@@ -141,7 +141,7 @@ test('動きを減らす設定のときは、組み替えずに移る', async ({
 
 test('試作の外のページへ移るときは、組み替えない', async ({ page }) => {
 	await open(page, '/lab/transition-05/trial-a');
-	await page.getByRole('link', { name: '扉ページ' }).click();
+	await page.getByRole('link', { name: 'トップページ' }).click();
 	await expect(page).toHaveURL(/\/$/);
 	await expect(page.locator('[data-animation-layer]')).toHaveCount(0);
 	await expect(page.locator('html')).not.toHaveAttribute('data-transitioning');

@@ -49,9 +49,9 @@ test('記事の一覧では、今読んでいる記事だけが現在位置と�
 	await expect(nav.getByRole('link', { name: second.title })).not.toHaveAttribute('aria-current');
 });
 
-test('記事から扉ページへ戻れる', async ({ page }) => {
+test('記事からトップページへ戻れる', async ({ page }) => {
 	await page.goto(`/articles/${first.id}`);
-	await page.getByRole('link', { name: '扉ページ' }).click();
+	await page.getByRole('link', { name: 'トップページ' }).click();
 	await expect(page).toHaveURL('/');
 	await expect(page.getByRole('heading', { level: 1, name: 'WWWyyy' })).toBeVisible();
 });

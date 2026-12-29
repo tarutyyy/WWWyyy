@@ -47,9 +47,9 @@ test('同じ Node を、複数のタグのページで読める', async ({ page 
 	}
 });
 
-test('タグのページから扉ページへ戻れる', async ({ page }) => {
+test('タグのページからトップページへ戻れる', async ({ page }) => {
 	await page.goto(`/tags/${first.id}`);
-	await page.getByRole('link', { name: '扉ページ' }).click();
+	await page.getByRole('link', { name: 'トップページ' }).click();
 	await expect(page).toHaveURL('/');
 });
 

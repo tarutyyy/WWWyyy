@@ -141,7 +141,7 @@
 
 	<nav aria-label="試作のリンク">
 		<ul>
-			<li><a href={resolve('/')}>扉ページ</a></li>
+			<li><a href={resolve('/')}>トップページ</a></li>
 			<li><a href={resolve('/compose')}>組み替えの試作</a></li>
 		</ul>
 	</nav>

@@ -5,7 +5,7 @@ import sampleArticles from '../lib/data/sample/arrangements.json' with { type: '
 // サイトと同じ順(本物のデータ、サンプルデータ)に並べる(`site-data.ts`)。
 const articles = [...contentArticles, ...sampleArticles];
 
-test('扉ページには見出しとサブタイトルが表示される', async ({ page }) => {
+test('トップページには見出しとサブタイトルが表示される', async ({ page }) => {
 	await page.goto('/');
 
 	await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
@@ -15,7 +15,7 @@ test('扉ページには見出しとサブタイトルが表示される', async
 	await expect(page.locator('main')).toHaveText(/^\s*WWWyyy\s*たるてぃのウェブサイト/);
 });
 
-test('X や GitHub へのリンクは、扉ページに置かない', async ({ page }) => {
+test('X や GitHub へのリンクは、トップページに置かない', async ({ page }) => {
 	await page.goto('/');
 	await expect(page.getByRole('link', { name: 'X', exact: true })).toHaveCount(0);
 	await expect(page.getByRole('link', { name: 'GitHub' })).toHaveCount(0);

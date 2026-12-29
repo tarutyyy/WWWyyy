@@ -32,7 +32,7 @@
 					</a>
 				</li>
 			{/each}
-			<li><a href={resolve('/')}>扉ページ</a></li>
+			<li><a href={resolve('/')}>トップページ</a></li>
 		</ul>
 	</nav>
 </main>

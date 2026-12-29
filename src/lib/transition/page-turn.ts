@@ -7,7 +7,7 @@ import { assemble } from './gathering.ts';
 import { mountReplica } from './replica.ts';
 
 /**
- * どの紙面(扉・記事・タグ・組み替え)も、同じ決まりで組み変える。紙面の種類や字の数で、動きを変えない。
+ * どの紙面(トップ・記事・タグ・組み替え)も、同じ決まりで組み変える。紙面の種類や字の数で、動きを変えない。
  * 字は、どれだけ遠い席にも気づく。字の多い紙面では、歩く字の数を `crowd` までに抑える。
  */
 const manner = { autonomous: true, resize: true, reach: Infinity, crowd: 80 };

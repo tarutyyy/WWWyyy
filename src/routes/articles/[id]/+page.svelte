@@ -16,7 +16,7 @@
 
 	<nav aria-label="記事の一覧">
 		<ul>
-			<li><a href={resolve('/')}>扉ページ</a></li>
+			<li><a href={resolve('/')}>トップページ</a></li>
 			{#each articles as article (article.id)}
 				<li>
 					<a

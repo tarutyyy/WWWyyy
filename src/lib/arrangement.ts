@@ -9,7 +9,7 @@ export type ArrangementItem =
 	{ readonly kind: 'node'; readonly id: string } | { readonly kind: 'text'; readonly text: string };
 
 /**
- * GardenGraph の外の人に見せるための構成。記事、扉ページなどを、共通の型で表す。
+ * GardenGraph の外の人に見せるための構成。記事、トップページなどを、共通の型で表す。
  * 骨格(部分グラフ)と、提示(読み順、つなぎ)から成る。
  */
 export type Arrangement = {

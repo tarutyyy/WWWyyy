@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// 本物のページ(扉・記事・タグ・組み替え)を移ると、字が組み変わること。動きの細部は、試作(`/lab/`)で確かめている。
+// 本物のページ(トップ・記事・タグ・組み替え)を移ると、字が組み変わること。動きの細部は、試作(`/lab/`)で確かめている。
 
 const title = 'このサイトについて';
 const layers = (page: Page) => page.locator('[data-animation-layer]');
@@ -42,7 +42,7 @@ async function settled(page: Page) {
 	await expect(page.locator('main')).toHaveCSS('visibility', 'visible');
 }
 
-test('扉から記事へ移ると、字が組み変わり、戻るときも組み変わる', async ({ page }) => {
+test('トップから記事へ移ると、字が組み変わり、戻るときも組み変わる', async ({ page }) => {
 	await open(page, '/');
 	await page.getByRole('link', { name: title }).click();
 	await turning(page);
@@ -60,7 +60,7 @@ test('扉から記事へ移ると、字が組み変わり、戻るときも組�
 	await expect(page.getByRole('search')).toBeVisible();
 });
 
-test('扉からタグへ移っても、組み変わる', async ({ page }) => {
+test('トップからタグへ移っても、組み変わる', async ({ page }) => {
 	await open(page, '/');
 	await page.getByRole('navigation', { name: 'タグ' }).getByRole('link').first().click();
 	await turning(page);

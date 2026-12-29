@@ -18,7 +18,7 @@
 	<Paper title={data.name} {items} path={resolve('/tags/[id]', { id: data.id })} />
 
 	<nav aria-label="戻る">
-		<a href={resolve('/')}>扉ページ</a>
+		<a href={resolve('/')}>トップページ</a>
 	</nav>
 </main>
 
