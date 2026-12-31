@@ -74,5 +74,6 @@ describe('authorTools', () => {
 		expect(author.names).toContain('create_node');
 		expect(author.names).toContain('create_edge');
 		expect(author.names).toContain('create_article');
+		expect(author.names).toContain('set_tag');
 	});
 });

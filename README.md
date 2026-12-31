@@ -150,6 +150,7 @@ nix develop -c pnpm exec tsx mcp/server.ts
 上の 9 つ(記事 1 本を読む `get_article` を含む)は、誰でも使える道具です。データを書き換える「著者だけの道具」(Node を作る、繋げる)は、
 環境変数 `WWWYYY_AUTHOR=1` で起動したときだけ、登録されます。指定がなければ、`tools/list` にも現れません。
 著者の道具は、`create_node`(新しい Node を作る)と `create_edge`(既にある Node どうしを結ぶ新しい Edge を作る)です。本物のデータに書くときに結べるのは、本物のデータの Node だけです。試作用に書くときは、サンプルの Node も結べます。存在しない Node は結べません。`create_article` は、Node を読み順に並べ、見出しやつなぎの文言を添えて、記事(Arrangement)として書きます。同じ Node は 1 回だけ、主題(省略できる)は読み順に現れる Node です。`update_article` は、試作用の記事を書き直します(指定しなかった項目は今のまま。書き直す前の版は残らず、実データの記事は書き直せません)。
+`set_tag` は、名前で指したタグに、結びつける Node を指定します(同じ名前があれば置き換え、空にすると消します)。
 書き込み先は、既定では本物のデータ(`src/lib/data/content/`)です。Git で管理するので、書いた内容は差分で確かめ、PR で見直してから `staging`・`master` に入れます。
 環境変数 `WWWYYY_WRITE_TO=trial` で起動すると、試作用のデータ(`.trial/`。Git の管理外)に書きます。場所は `WWWYYY_CONTENT_DIR`、`WWWYYY_TRIAL_DIR` で変えられます。サンプルデータは書き換えません。
 著者モードでは、作った Node が、`list_nodes` と、紙面の道具(`n` を省略した場合)に現れます。

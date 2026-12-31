@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { createArticle, createEdge, createNode, updateArticle } from './data-store.ts';
+import { createArticle, createEdge, createNode, setTag, updateArticle } from './data-store.ts';
 import type { ToolDefinition } from './permissions.ts';
 import { respond } from './reply.ts';
 
@@ -64,6 +64,29 @@ export const authorTools: ToolDefinition[] = [
 					annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false }
 				},
 				(input) => respond(createEdge(input, { author: process.env.WWWYYY_AUTHOR_NAME }))
+			);
+		}
+	},
+	{
+		permission: 'author',
+		register: (server) => {
+			server.registerTool(
+				'set_tag',
+				{
+					title: 'タグを付ける',
+					description:
+						'名前で指したタグを、著者の書き込み先に書く。同じ名前のタグがあれば、結びつける Node を nodeIds で置き換える(追加ではない。今の Node も残すときは、list_tags で調べて、全部を渡す)。なければ作る。nodeIds を空の配列にすると、そのタグを消す。タグの名前は著者が決めたものだけを使う。サンプルデータは変更しない。',
+					inputSchema: z.object({
+						name: z.string().describe('タグの名前。'),
+						nodeIds: z.array(z.string()).describe('このタグを付ける Node の ID の全部。'),
+						aliases: z
+							.array(z.string())
+							.optional()
+							.describe('別名(検索で名前と同じように扱う)。省略すると、今の別名を残す。')
+					}),
+					annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true }
+				},
+				(input) => respond(setTag(input))
 			);
 		}
 	},

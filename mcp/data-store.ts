@@ -7,9 +7,11 @@ import type { CombinationEdge } from '#lib/combination-edge.ts';
 import { createCombinationEdgeLookup } from '#lib/combination-edge-resolver.ts';
 import { findCombinationEdgeProblems } from '#lib/combination-edge-integrity.ts';
 import { findHiddenCharacters } from '#lib/plain-text.ts';
+import { assertTagIntegrity } from '#lib/tag-integrity.ts';
 import { sample } from '#lib/site-data.ts';
 import { createSprigNodeLookup, findSprigNodeProblems } from '#lib/sprig-node-lookup.ts';
 import type { SprigNode } from '#lib/sprig-node.ts';
+import type { Tag } from '#lib/tag.ts';
 import type { Outcome } from './composition-tools.ts';
 
 // 著者の道具の書き込み先と、MCP が読むデータ。
@@ -27,6 +29,7 @@ import type { Outcome } from './composition-tools.ts';
 const NODES_FILE = 'sprig-nodes.json';
 const EDGES_FILE = 'combination-edges.json';
 const ARRANGEMENTS_FILE = 'arrangements.json';
+const TAGS_FILE = 'tags.json';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -91,11 +94,17 @@ export function readArrangements(store: Store): Arrangement[] {
 	return readFile<Arrangement>(store.dir, ARRANGEMENTS_FILE);
 }
 
+/** 書き込み先のタグを読む。 */
+export function readTags(store: Store): Tag[] {
+	return readFile<Tag>(store.dir, TAGS_FILE);
+}
+
 /** MCP が読むデータ。本物のデータ(ファイルから)とサンプルデータ。`includeTrial` なら試作用のデータも足す。 */
 export function currentData(options: { includeTrial: boolean }): {
 	nodes: SprigNode[];
 	edges: CombinationEdge[];
 	arrangements: Arrangement[];
+	tags: Tag[];
 } {
 	const content = contentStore();
 	const trial = options.includeTrial ? [trialStore()] : [];
@@ -106,18 +115,20 @@ export function currentData(options: { includeTrial: boolean }): {
 			...readArrangements(content),
 			...sample.arrangements,
 			...trial.flatMap(readArrangements)
-		]
+		],
+		tags: [...readTags(content), ...sample.tags, ...trial.flatMap(readTags)]
 	};
 }
 
 /** 書き込み先の項目が参照してよい、ほかのデータ(書き換えない)。本物のデータは、ほかを参照しない。 */
 function baseOf(store: Store) {
-	if (store.kind === 'content') return { nodes: [], edges: [], arrangements: [] };
+	if (store.kind === 'content') return { nodes: [], edges: [], arrangements: [], tags: [] };
 	const content = contentStore();
 	return {
 		nodes: [...readNodes(content), ...sample.nodes],
 		edges: [...readEdges(content), ...sample.edges],
-		arrangements: [...readArrangements(content), ...sample.arrangements]
+		arrangements: [...readArrangements(content), ...sample.arrangements],
+		tags: [...readTags(content), ...sample.tags]
 	};
 }
 
@@ -200,6 +211,64 @@ export function createEdge(
 	if (problems.length > 0) return { ok: false, message: problems.join('\n') };
 	writeFile(store.dir, EDGES_FILE, [...own, edge]);
 	return { ok: true, value: { edge } };
+}
+
+/**
+ * 名前で指したタグに、結びつける Node を指定する。同じ名前のタグが書き込み先にあれば、`nodeIds` で置き換え、
+ * なければ作る。`nodeIds` が空なら、そのタグを消す。`aliases` を省略すると、今の別名を残す。
+ */
+export function setTag(
+	input: { name: string; nodeIds: readonly string[]; aliases?: readonly string[] },
+	options: { store?: Store } = {}
+): Outcome<{ tag: Tag; removed: boolean }> {
+	const { store = defaultStore() } = options;
+	const name = input.name.trim();
+	if (name === '') return { ok: false, message: 'タグの名前が空です。' };
+	const aliases = input.aliases?.map((alias) => alias.trim()).filter((alias) => alias !== '');
+	const hidden = hiddenIn(name, ...(aliases ?? []));
+	if (hidden !== undefined) return hidden;
+
+	const base = baseOf(store);
+	const own = readTags(store);
+	const current = own.find((tag) => tag.name === name);
+	const nodeIds = [...new Set(input.nodeIds)];
+	if (nodeIds.length === 0) {
+		if (current === undefined) {
+			return { ok: false, message: `${storeName(store)}に、タグ「${name}」はありません。` };
+		}
+		writeFile(
+			store.dir,
+			TAGS_FILE,
+			own.filter((tag) => tag !== current)
+		);
+		return { ok: true, value: { tag: current, removed: true } };
+	}
+
+	const tag: Tag = {
+		id: current?.id ?? nextId(`${store.idPrefix}tag`, own),
+		name,
+		aliases: [...new Set(aliases ?? current?.aliases ?? [])],
+		nodeIds
+	};
+	const others = [...base.tags, ...own.filter((other) => other !== current)];
+	// 名前と別名は、検索で同じように扱うので、ほかのタグと重ねない。
+	const taken = new Set(others.flatMap((other) => [other.name, ...other.aliases]));
+	const clash = [tag.name, ...tag.aliases].filter((word) => taken.has(word));
+	if (clash.length > 0) {
+		return { ok: false, message: `ほかのタグの名前か別名と重なります: ${clash.join(', ')}` };
+	}
+	const lookup = createSprigNodeLookup([...base.nodes, ...readNodes(store)]);
+	try {
+		assertTagIntegrity([...others, tag], lookup);
+	} catch (error) {
+		return { ok: false, message: (error as Error).message };
+	}
+	writeFile(
+		store.dir,
+		TAGS_FILE,
+		current === undefined ? [...own, tag] : own.map((other) => (other === current ? tag : other))
+	);
+	return { ok: true, value: { tag, removed: false } };
 }
 
 /** 記事に整えるときの、読み順の 1 要素。Node の ID か、自前の文言。 */

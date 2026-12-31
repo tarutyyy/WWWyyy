@@ -10,6 +10,9 @@ import {
 	createArticle,
 	createEdge,
 	createNode,
+	currentData,
+	setTag,
+	readTags,
 	readArrangements,
 	readEdges,
 	readNodes,
@@ -421,5 +424,64 @@ describe('見えない文字', () => {
 		);
 		expect(!article.ok && article.message).toContain('U+200B');
 		expect(readNodes(store)).toEqual([]);
+	});
+});
+
+describe('setTag', () => {
+	let content: Store;
+	let first: string;
+	let second: string;
+	beforeEach(() => {
+		content = contentStore(dir);
+		const a = createNode('一つ目', { store: content });
+		const b = createNode('二つ目', { store: content });
+		if (!a.ok || !b.ok) throw new Error('Node を作れなかった');
+		first = a.value.node.id;
+		second = b.value.node.id;
+	});
+
+	test('なければ作り、同じ名前なら Node を置き換える(ID と別名は残る)', () => {
+		setTag({ name: '場所', aliases: ['空間'], nodeIds: [first] }, { store: content });
+		setTag({ name: ' 場所 ', nodeIds: [second, second] }, { store: content });
+		expect(readTags(content)).toEqual([
+			{
+				id: expect.stringMatching(/^tag-\d+$/) as string,
+				name: '場所',
+				aliases: ['空間'],
+				nodeIds: [second]
+			}
+		]);
+	});
+
+	test('nodeIds が空なら消す。ないタグは消せない', () => {
+		setTag({ name: '場所', nodeIds: [first] }, { store: content });
+		expect(setTag({ name: '場所', nodeIds: [] }, { store: content }).ok).toBe(true);
+		expect(readTags(content)).toEqual([]);
+		expect(setTag({ name: '場所', nodeIds: [] }, { store: content }).ok).toBe(false);
+	});
+
+	test('存在しない Node、重なる別名、見えない文字は、書かない', () => {
+		setTag({ name: '場所', nodeIds: [first] }, { store: content });
+		const before = readTags(content);
+		for (const input of [
+			{ name: '文字', nodeIds: ['sample-node-1'] },
+			{ name: '文字', aliases: ['場所'], nodeIds: [first] },
+			{ name: '文\u200B字', nodeIds: [first] },
+			{ name: ' ', nodeIds: [first] }
+		]) {
+			expect(setTag(input, { store: content }).ok).toBe(false);
+		}
+		expect(readTags(content)).toEqual(before);
+	});
+
+	test('書いたタグは、読むデータに現れる', () => {
+		process.env.WWWYYY_CONTENT_DIR = dir;
+		try {
+			setTag({ name: '場所', nodeIds: [first] }, { store: content });
+			const { tags } = currentData({ includeTrial: false });
+			expect(tags.map((tag) => tag.name)).toContain('場所');
+		} finally {
+			delete process.env.WWWYYY_CONTENT_DIR;
+		}
 	});
 });
