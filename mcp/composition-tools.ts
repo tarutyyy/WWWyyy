@@ -13,15 +13,14 @@ import {
 	type Composition
 } from '#lib/composition.ts';
 import { createTagLookup } from '#lib/tag-resolver.ts';
-import { tags } from '#lib/tags.ts';
+import type { Tag } from '#lib/tag.ts';
+import { tags as siteTags } from '#lib/tags.ts';
 import { site } from '#lib/site-data.ts';
 
 // 紙面を読んで、組み替える道具の中身。サーバー(`server.ts`)から切り離した関数にしてある。
 // 状態は持たない。紙面は、`/compose` の URL と同じ書き方の文字列(`node-1@1,node-2@1`)で受け渡す。
 // データは変更しない。
 // 紙面を作る Node の一覧は、省略すると、サイトのデータ(`site-data.ts`)。著者モードでは、試作用のデータを足した一覧を渡す。
-
-const lookupTag = createTagLookup(tags);
 
 /** 道具の結果。失敗は、例外にせず、AI Agent に伝えるための説明を返す。 */
 export type Outcome<T> = { ok: true; value: T } | { ok: false; message: string };
@@ -101,11 +100,12 @@ export function narrow(
 	n: string | undefined,
 	tagId: string,
 	baseUrl: string,
-	nodes: readonly SprigNode[] = site.nodes
+	nodes: readonly SprigNode[] = site.nodes,
+	tags: readonly Tag[] = siteTags
 ): Outcome<CompositionView> {
 	const read = readComposition(n, nodes);
 	if (!read.ok) return read;
-	const tag = lookupTag(tagId);
+	const tag = createTagLookup(tags)(tagId);
 	if (tag === undefined) return fail(`存在しないタグです: ${tagId}`);
 	return present(narrowByTag(read.value, tag), baseUrl, createSprigNodeLookup(nodes));
 }

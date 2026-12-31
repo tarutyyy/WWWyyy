@@ -2,7 +2,8 @@ import type { Arrangement } from '#lib/arrangement.ts';
 import type { CombinationEdge } from '#lib/combination-edge.ts';
 import type { SprigNode } from '#lib/sprig-node.ts';
 import { createTagsByNode } from '#lib/tag-resolver.ts';
-import { tags } from '#lib/tags.ts';
+import type { Tag } from '#lib/tag.ts';
+import { tags as siteTags } from '#lib/tags.ts';
 import { latestVersions } from '#lib/version-integrity.ts';
 import { site } from '#lib/site-data.ts';
 
@@ -11,10 +12,12 @@ import { site } from '#lib/site-data.ts';
 // 読者用の MCP は、サイトの Worker で動くので、ファイルを読むもの(`data-store.ts`)は import しない。
 // `#lib/articles.ts` は Vite の仮想モジュールを読むので、`tsx` で動く MCP サーバーからは import しない。
 
-const tagsByNode = createTagsByNode(tags);
-
 /** すべての Node の最新の版。結びつくタグの ID と名前つき。データの順。 */
-export function listNodes(nodes: readonly SprigNode[] = site.nodes) {
+export function listNodes(
+	nodes: readonly SprigNode[] = site.nodes,
+	tags: readonly Tag[] = siteTags
+) {
+	const tagsByNode = createTagsByNode(tags);
 	return latestVersions(nodes).map(({ id, version, body }) => ({
 		id,
 		version,
@@ -38,7 +41,7 @@ export function listEdges(source: readonly CombinationEdge[] = site.edges, nodeI
 }
 
 /** すべてのタグ。名前、別名、結びつく Node の ID つき。 */
-export function listTags() {
+export function listTags(tags: readonly Tag[] = siteTags) {
 	return tags.map(({ id, name, aliases, nodeIds }) => ({ id, name, aliases, nodeIds }));
 }
 

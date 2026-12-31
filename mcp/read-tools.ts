@@ -1,6 +1,7 @@
 import type { Arrangement } from '#lib/arrangement.ts';
 import type { CombinationEdge } from '#lib/combination-edge.ts';
 import type { SprigNode } from '#lib/sprig-node.ts';
+import type { Tag } from '#lib/tag.ts';
 import * as z from 'zod';
 import { add, exclude, getComposition, narrow, siteUrl } from './composition-tools.ts';
 import type { ToolDefinition } from './permissions.ts';
@@ -20,7 +21,8 @@ const compositionArg = z
 export const createLibraryTools = (
 	getNodes?: () => readonly SprigNode[],
 	getArticles?: () => readonly Arrangement[],
-	getEdges?: () => readonly CombinationEdge[]
+	getEdges?: () => readonly CombinationEdge[],
+	getTags?: () => readonly Tag[]
 ): ToolDefinition[] => [
 	{
 		permission: 'anyone',
@@ -33,7 +35,7 @@ export const createLibraryTools = (
 						'すべての Node(思考の単位)の最新の版を返す。ID・版・本文・結びつくタグを含む。データは変更しない。',
 					annotations: { readOnlyHint: true, openWorldHint: false }
 				},
-				() => reply({ nodes: listNodes(getNodes?.()) })
+				() => reply({ nodes: listNodes(getNodes?.(), getTags?.()) })
 			);
 		}
 	},
@@ -48,7 +50,7 @@ export const createLibraryTools = (
 						'すべてのタグを返す。ID・名前・別名・結びつく Node の ID を含む。データは変更しない。',
 					annotations: { readOnlyHint: true, openWorldHint: false }
 				},
-				() => reply({ tags: listTags() })
+				() => reply({ tags: listTags(getTags?.()) })
 			);
 		}
 	},
@@ -112,7 +114,10 @@ export const createLibraryTools = (
  * 紙面の文字列を受け渡して、組み替える道具(手元の MCP で使う。画面とはつながらない)。
  * `getNodes` は、紙面を作る Node の一覧を、呼ばれるたびに返す。
  */
-export const createCompositionTools = (getNodes: () => readonly SprigNode[]): ToolDefinition[] => [
+export const createCompositionTools = (
+	getNodes: () => readonly SprigNode[],
+	getTags?: () => readonly Tag[]
+): ToolDefinition[] => [
 	{
 		permission: 'anyone',
 		register: (server) => {
@@ -144,7 +149,7 @@ export const createCompositionTools = (getNodes: () => readonly SprigNode[]): To
 					}),
 					annotations: { readOnlyHint: true, openWorldHint: false }
 				},
-				({ n, tagId }) => respond(narrow(n, tagId, siteUrl(), getNodes()))
+				({ n, tagId }) => respond(narrow(n, tagId, siteUrl(), getNodes(), getTags?.()))
 			);
 		}
 	},

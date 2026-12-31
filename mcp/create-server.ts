@@ -18,11 +18,12 @@ export function createServer(options: { author: boolean }) {
 	const getNodes = () => data().nodes;
 	const getArticles = () => data().arrangements;
 	const getEdges = () => data().edges;
+	const getTags = () => data().tags;
 	registerTools(
 		server,
 		[
-			...createLibraryTools(getNodes, getArticles, getEdges),
-			...createCompositionTools(getNodes),
+			...createLibraryTools(getNodes, getArticles, getEdges, getTags),
+			...createCompositionTools(getNodes, getTags),
 			...authorTools
 		],
 		options
