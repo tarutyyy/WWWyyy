@@ -47,8 +47,9 @@ test('トップから記事へ移ると、字が組み変わり、戻るとき�
 	await open(page, '/');
 	await page.getByRole('link', { name: title }).click();
 	await turning(page);
-	// 字でない罫線と入力欄も、記事かどうかに関係なく、同じように組み変わる
-	await expect(layers(page).first().locator('[data-fixture="rule"]')).toHaveCount(1);
+	// 字でない線(目次の上の線)と入力欄の枠も、同じように組み変わる。トップには線がなく、記事に現れる
+	await expect(layers(page).first().locator('[data-fixture="rule"]')).toHaveCount(0);
+	await expect(layers(page).last().locator('[data-fixture="rule"]')).toHaveCount(1);
 	await expect(layers(page).first().locator('[data-fixture="control"]')).not.toHaveCount(0);
 	await expect(page).toHaveURL(/\/articles\/article-1$/);
 	await settled(page);
@@ -56,14 +57,21 @@ test('トップから記事へ移ると、字が組み変わり、戻るとき�
 
 	await page.goBack();
 	await turning(page);
+	await expect(layers(page).first().locator('[data-fixture="rule"]')).toHaveCount(1);
 	await settled(page);
 	await expect(page.getByRole('heading', { level: 1, name: 'WWWyyy' })).toBeVisible();
-	await expect(page.getByRole('search')).toBeVisible();
 });
 
-test('トップからタグへ移っても、組み変わる', async ({ page }) => {
+test('トップからタグの紙面、タグへと移っても、組み変わる', async ({ page }) => {
 	test.skip(tags.length === 0, 'タグが必要');
 	await open(page, '/');
+	await page.getByRole('link', { name: 'タグ', exact: true }).click();
+	await turning(page);
+	// 検索欄の枠も写る
+	await expect(layers(page).last().locator('select[data-fixture="control"]')).toHaveCount(1);
+	await settled(page);
+	await expect(page.getByRole('search')).toBeVisible();
+
 	await page.getByRole('navigation', { name: 'タグ' }).getByRole('link').first().click();
 	await turning(page);
 	await settled(page);
