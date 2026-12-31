@@ -126,3 +126,80 @@ test('線は、左から右へ抜けて消え、左から右へ引かれて現�
 	});
 	expect([...new Set(origins)].sort()).toEqual(['消える:右端', '現れる:左端'].sort());
 });
+
+/**
+ * 動きを止めて、最初と最後を比べる。`source` の中から出て、`target` の席に着いた字(歩く字)と、
+ * `target` で、その場に現れる字を返す。歩く字は、動き出すときに行き先の字へ持ち替えるので、どちらも新の複製にある。
+ */
+async function walked(page: Page, source: string, target: string) {
+	const from = (await page.locator(source).boundingBox())!;
+	await page.locator(source).click();
+	await expect(layers(page)).toHaveCount(2);
+	return page.evaluate(
+		({ from, target }) => {
+			const animations = document.getAnimations();
+			for (const animation of animations) animation.pause();
+			const seek = (time: number) => {
+				for (const animation of animations) animation.currentTime = time;
+			};
+			const [, next] = [...document.querySelectorAll('[data-animation-layer]')];
+			const glyphs = (layer: Element) => [...layer.querySelectorAll<HTMLElement>('[data-glyph]')];
+			const center = (element: Element) => {
+				const box = element.getBoundingClientRect();
+				return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+			};
+			const inside = (
+				{ x, y }: { x: number; y: number },
+				box: { x: number; y: number; width: number; height: number }
+			) => x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height;
+
+			const walkers = glyphs(next).filter((glyph) => glyph.dataset.walker !== undefined);
+			const others = glyphs(next).filter((glyph) => glyph.dataset.walker === undefined);
+			seek(0);
+			const starts = walkers.map(center);
+			seek(Math.max(...animations.map((a) => Number(a.effect!.getComputedTiming().endTime))));
+			const seat = document.querySelector(target)!.getBoundingClientRect();
+			const arrived = walkers.filter(
+				(glyph, i) =>
+					getComputedStyle(glyph).opacity === '1' &&
+					inside(starts[i], from) &&
+					inside(center(glyph), seat)
+			);
+			const born = others.filter(
+				(glyph) => getComputedStyle(glyph).opacity === '1' && inside(center(glyph), seat)
+			);
+			for (const animation of animations) animation.finish();
+			return {
+				arrived: arrived.map((glyph) => glyph.dataset.walker).join(''),
+				born: born.length
+			};
+		},
+		{ from, target }
+	);
+}
+
+/** 目次の題名の字だけを含む要素。 */
+const row = (mark: string) => `nav[aria-label="目次"] [data-same="${mark}"]`;
+
+for (const size of [
+	{ width: 1280, height: 800 },
+	{ width: 390, height: 844 }
+]) {
+	test(`押した題名の字と、サイト名の字は、すべて歩く(${size.width}px)`, async ({ page }) => {
+		await page.setViewportSize(size);
+		await open(page, '/');
+		const spelled = title.replace(/\s/g, '');
+		expect(await walked(page, row('article-1'), 'h1[data-same="article-1"]')).toEqual({
+			arrived: spelled,
+			born: 0
+		});
+		await settled(page);
+
+		// 左上の名前から、トップの大きな題名へ
+		expect(await walked(page, 'header [data-same="site"]', 'h1[data-same="site"]')).toEqual({
+			arrived: 'WWWyyy',
+			born: 0
+		});
+		await settled(page);
+	});
+}

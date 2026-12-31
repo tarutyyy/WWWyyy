@@ -66,6 +66,9 @@ export function startTurn(root: Element, options: TurnOptions = {}): PageTurn {
 			style.translate = `0 ${shift}px`;
 			style.width = `${Math.max(parseFloat(style.width), page.scrollWidth)}px`;
 			style.height = `${Math.max(parseFloat(style.height), page.scrollHeight - shift)}px`;
+			// 歩く字は新の複製にあり、旧の席から出発するので、こちらの箱も同じだけ広げる
+			to.layer.style.width = style.width;
+			to.layer.style.height = `${parseFloat(style.height) + shift}px`;
 			const glyphs = from.glyphs.map((glyph) => ({ ...glyph, y: glyph.y + shift }));
 			animations = assemble({ layer: from.layer, glyphs }, to, {
 				...manner,

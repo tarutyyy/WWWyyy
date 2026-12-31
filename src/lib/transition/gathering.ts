@@ -332,6 +332,9 @@ export function assemble(
 	const colors: string[] = [];
 	for (const [i, j] of pairs) colors[i] = to.glyphs[j].run.style.color;
 	for (const [i, j] of pairs) scales[i] = to.glyphs[j].height / from.glyphs[i].height;
+	/** 旧の字ごとの、向かう新の字。 */
+	const seatOf: number[] = [];
+	for (const [i, j] of [...pairs, ...kept]) seatOf[i] = j;
 	bodyPairs.forEach(([i, j], k) => {
 		tracks[i] = [...flock.tracks[k]];
 		seated[j] = true;
@@ -437,15 +440,33 @@ export function assemble(
 		const sizeAt = (t: number) =>
 			1 + (scales[i] - 1) * Math.min(1, Math.max(0, (t - start) / walking));
 
+		// 本物のページでは、動き出すときに、行き先の字へ持ち替えて、その字を歩かせる。旧の字を移動・拡大縮小したまま
+		// 着くと、本来の大きさで置いた字と輪郭がわずかに違い、本物の紙面に切り替わる瞬間に、ずれて見える。
+		const j = seatOf[i];
+		const carrier = autonomous ? toSpans[j] : span;
+		const base = autonomous ? to.glyphs[j] : glyph;
+		const baseSize = autonomous ? scales[i] : 1;
+		if (autonomous) {
+			// 行き先の字は、描き方を変えない(前後の字に合わせて切り抜いた字を、1 字に描き直すと、位置がわずかに変わる)
+			carrier.dataset.walker = glyph.text;
+			const swap: KeyframeAnimationOptions = { delay: start, duration: 1, fill: 'both' };
+			animations.push(
+				span.animate([{ opacity: 1 }, { opacity: 0 }], swap),
+				carrier.animate([{ opacity: 0 }, { opacity: 1 }], { ...swap, fill: 'backwards' })
+			);
+		}
 		// 歩き出してから着くまでに、少しずつ席の大きさになる。字の左上を基準にする
 		// (前後の字に合わせて切り抜いた字は、要素の左端が並びの左端なので、その分をずらす)
 		if (scales[i] !== 1)
-			span.style.transformOrigin = `${span.dataset.contextual === undefined ? 0 : glyph.x - glyph.run.x}px 0`;
+			carrier.style.transformOrigin = `${carrier.dataset.contextual === undefined ? 0 : base.x - parseFloat(carrier.style.left)}px 0`;
+		// 本物のページでは、席に着いた瞬間に、動きを終える(後ろに値を残さない)。動きが残っている字は、
+		// 置いただけの字と描き方が違うので、本物の紙面に切り替わる瞬間に、ずれて見える。
+		const ownTime = autonomous ? Math.max(1, track[track.length - 1].t) : total;
 		const frames: Keyframe[] = track.map(({ t, x, y }) => ({
-			offset: Math.min(1, t / total),
+			offset: Math.min(1, t / ownTime),
 			transform:
-				`translate(${x - glyph.x}px, ${y - glyph.y}px)` +
-				(scales[i] === 1 ? '' : ` scale(${sizeAt(t)})`)
+				`translate(${x - base.x}px, ${y - base.y}px)` +
+				(scales[i] === 1 ? '' : ` scale(${sizeAt(t) / baseSize})`)
 		}));
 		frames.push({ offset: 1, transform: frames[frames.length - 1].transform });
 		// 色の違う席(入力欄の薄い案内など)へ歩く字は、歩きながら、席の色になる
@@ -454,13 +475,16 @@ export function assemble(
 			frames[0].color = color;
 			frames[frames.length - 1].color = seatColor;
 		}
-		animations.push(span.animate(frames, whole));
+		animations.push(
+			carrier.animate(frames, autonomous ? { duration: ownTime, fill: 'backwards' } : whole)
+		);
 	});
 
 	let end = total;
 	toSpans.forEach((span, j) => {
 		if (seated[j]) {
-			animations.push(span.animate(hidden, whole));
+			// 本物のページでは、歩いてくる字が、この字そのもの(上で動かしている)
+			if (!autonomous) animations.push(span.animate(hidden, whole));
 			return;
 		}
 		const at = births[j];
