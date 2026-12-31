@@ -21,18 +21,20 @@ test('X や GitHub へのリンクは、トップページに置かない', asyn
 	await expect(page.getByRole('link', { name: 'GitHub' })).toHaveCount(0);
 });
 
-test('タグクラウドの下に、すべての記事の題名が並び、記事へ移れる', async ({ page }) => {
+test('紹介の記事は入口に、ほかの記事は一覧に並び、記事へ移れる', async ({ page }) => {
 	await page.goto('/');
 	const list = page.getByRole('navigation', { name: '記事' });
-	await expect(list.getByRole('link')).toHaveText(articles.map((article) => article.title));
+	// サイトの紹介の記事(先頭)は、副題のすぐ下の入口にあるので、一覧には出ない
+	const [about, ...others] = articles;
+	await expect(list.getByRole('link')).toHaveText(others.map((article) => article.title));
 
 	const cloud = await page.getByRole('navigation', { name: 'タグ' }).boundingBox();
 	const box = await list.boundingBox();
 	expect(box!.y).toBeGreaterThanOrEqual(cloud!.y + cloud!.height);
 
-	await list.getByRole('link', { name: articles[0].title, exact: true }).click();
-	await expect(page).toHaveURL(new RegExp(`/articles/${articles[0].id}$`));
-	await expect(page.getByRole('heading', { level: 1, name: articles[0].title })).toBeVisible();
+	await page.getByRole('link', { name: about.title, exact: true }).click();
+	await expect(page).toHaveURL(new RegExp(`/articles/${about.id}$`));
+	await expect(page.getByRole('heading', { level: 1, name: about.title })).toBeVisible();
 
 	// 左上のサイト名から、トップへ戻れる
 	await page.getByRole('link', { name: 'WWWyyy', exact: true }).click();

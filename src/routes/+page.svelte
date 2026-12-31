@@ -7,6 +7,10 @@
 	import { calculateTagWeights } from '#lib/tag-weight.ts';
 
 	const items = calculateTagWeights(tags);
+
+	// 初めて来た人の入口。サイトの紹介の記事は、副題のすぐ下に置き、下の一覧には重ねて出さない。
+	const about = articles.find((article) => article.id === 'article-1');
+	const others = articles.filter((article) => article !== about);
 </script>
 
 <svelte:head>
@@ -20,12 +24,18 @@
 	<div class="below">
 		<p class="subtitle">たるてぃのウェブサイト</p>
 
+		{#if about}
+			<p class="entry">
+				<a href={resolve('/articles/[id]', { id: about.id })}>{about.title}</a>
+			</p>
+		{/if}
+
 		<div class="search"><SearchBox {tags} /></div>
 		<div class="cloud"><TagCloud {items} /></div>
 
 		<nav class="articles" aria-label="記事">
 			<ul>
-				{#each articles as article (article.id)}
+				{#each others as article (article.id)}
 					<li><a href={resolve('/articles/[id]', { id: article.id })}>{article.title}</a></li>
 				{/each}
 			</ul>
@@ -78,6 +88,10 @@
 		line-height: 1.8;
 	}
 
+	.entry {
+		margin-top: 1.25rem;
+	}
+
 	.search {
 		margin-top: 2.5rem;
 	}
@@ -99,6 +113,7 @@
 		list-style: none;
 	}
 
+	.entry a,
 	.articles a {
 		color: inherit;
 		font-size: 0.9375rem;
