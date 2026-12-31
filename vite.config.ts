@@ -59,18 +59,18 @@ function trialData(): Plugin {
 }
 
 /**
- * サンプルデータ(`src/lib/data/sample/`)を含めるか。`src/lib/site-data.ts` の `process.env.WWWYYY_SAMPLE` を置き換える。
- * ビルドでは、環境変数 `WWWYYY_SAMPLE=1` のときだけ含める(本番に、サンプルデータを出さないため)。
- * 開発サーバーとテストでは、`WWWYYY_SAMPLE=0` のときだけ含めない。
+ * 試作ページ(`/lab/`)を含めるか。ページの `process.env.WWWYYY_LAB` を置き換える。
+ * ビルドでは、環境変数 `WWWYYY_LAB=1` のときだけ含める(本番に出さないため)。
+ * 開発サーバーとテストでは、`WWWYYY_LAB=0` のときだけ含めない。
  */
-function sampleFlag(command: 'build' | 'serve'): '0' | '1' {
-	const value = process.env.WWWYYY_SAMPLE;
+function labFlag(command: 'build' | 'serve'): '0' | '1' {
+	const value = process.env.WWWYYY_LAB;
 	if (command === 'build') return value === '1' ? '1' : '0';
 	return value === '0' ? '0' : '1';
 }
 
 export default defineConfig(({ command }) => ({
-	define: { 'process.env.WWWYYY_SAMPLE': JSON.stringify(sampleFlag(command)) },
+	define: { 'process.env.WWWYYY_LAB': JSON.stringify(labFlag(command)) },
 	plugins: [
 		trialData(),
 		sveltekit({
