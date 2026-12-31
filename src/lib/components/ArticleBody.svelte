@@ -38,10 +38,17 @@
 		letter-spacing: 0.04em;
 	}
 
-	/* 段落は空行で区切らず、字下げで示す。本文の空白と改行は、そのまま表示する。 */
+	/*
+		段落は、字下げではなく、段落の間の余白で区切る(本文の中の改行と、段落の切れ目を見分けられるように)。
+		本文の空白と改行は、そのまま表示する。折り返しは、文節の切れ目を選ぶ(対応するブラウザだけ)。
+	*/
 	p {
-		text-indent: 1em;
 		white-space: pre-wrap;
 		overflow-wrap: break-word;
+		word-break: auto-phrase;
+	}
+
+	p:not(:first-child) {
+		margin-top: 2em;
 	}
 </style>
