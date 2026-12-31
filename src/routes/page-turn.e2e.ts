@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import tags from '../lib/data/content/tags.json' with { type: 'json' };
 
 // 本物のページ(トップ・記事・タグ・組み替え)を移ると、字が組み変わること。動きの細部は、試作(`/lab/`)で確かめている。
 
@@ -12,7 +13,7 @@ async function open(page: Page, path: string) {
 }
 
 /** 組み変わっている最中(旧と新の複製があり、字が動いている)。 */
-async function turning(page: Page) {
+async function turning(page: Page, moreThan = 5) {
 	await expect(layers(page)).toHaveCount(2);
 	// 字が、その場で消えたり現れたりするだけでなく、旧の紙面から新の紙面へ歩いていること
 	// 線(下線、罫線、枠)が、横に縮み、広がっていること
@@ -31,7 +32,7 @@ async function turning(page: Page) {
 			lines: [...new Set(starts.filter((transform) => transform.startsWith('scaleX')))].sort()
 		};
 	});
-	expect(walkers).toBeGreaterThan(5);
+	expect(walkers).toBeGreaterThan(moreThan);
 	expect(lines).toEqual(['scaleX(0)', 'scaleX(1)']);
 	await expect(page.locator('main')).toHaveCSS('visibility', 'hidden');
 }
@@ -61,6 +62,7 @@ test('トップから記事へ移ると、字が組み変わり、戻るとき�
 });
 
 test('トップからタグへ移っても、組み変わる', async ({ page }) => {
+	test.skip(tags.length === 0, 'タグが必要');
 	await open(page, '/');
 	await page.getByRole('navigation', { name: 'タグ' }).getByRole('link').first().click();
 	await turning(page);
@@ -70,7 +72,8 @@ test('トップからタグへ移っても、組み変わる', async ({ page }) 
 test('紙面から Node を除くと、同じページの中でも、字が組み変わる', async ({ page }) => {
 	await open(page, '/compose');
 	await page.getByRole('button', { name: 'この紙面を組み替える' }).click();
-	await turning(page);
+	// 本文は動かず、操作の文字だけが増えるので、歩く字は少ない
+	await turning(page, 0);
 	await settled(page);
 	await page.locator('article').getByRole('link', { name: '除く' }).first().click();
 	await turning(page);

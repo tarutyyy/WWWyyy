@@ -86,7 +86,7 @@ src/
 │   ├── tag-explore.ts            関連タグの探索
 │   ├── tags.ts                   JSON を読み込み、タグを取得する
 │   ├── components/               ArticleBody(Node と自前の文言の列)、TagCloud、SearchBox
-│   ├── data/                     暫定のサンプルデータ(JSON)
+│   ├── data/                     本物のデータ(JSON。`content/`)
 │   └── assets/favicon.svg
 └── routes/
     ├── +layout.ts       prerender = true(全ページを静的生成)

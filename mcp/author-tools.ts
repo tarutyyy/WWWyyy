@@ -38,7 +38,7 @@ export const authorTools: ToolDefinition[] = [
 				{
 					title: 'Node を作る',
 					description:
-						'新しい Node(思考の単位。版 1)を、著者の書き込み先(既定は、本番で公開する本物のデータ)に書く。本文は、単体で読める 1 つの考えにする。ID は自動で付く。サンプルデータは変更しない。書いた Node は、list_nodes と、紙面の道具(n を省略した場合)に現れる。',
+						'新しい Node(思考の単位。版 1)を、著者の書き込み先(既定は、本番で公開する本物のデータ)に書く。本文は、単体で読める 1 つの考えにする。ID は自動で付く。書いた Node は、list_nodes と、紙面の道具(n を省略した場合)に現れる。',
 					inputSchema: z.object({ body: z.string().describe('Node の本文(プレーンテキスト)。') }),
 					annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false }
 				},
@@ -54,7 +54,7 @@ export const authorTools: ToolDefinition[] = [
 				{
 					title: 'Node を繋げる',
 					description:
-						'既にある Node どうしを結ぶ新しい Edge(関係。版 1)を、著者の書き込み先に書く。始点(tail)から終点(head)への、著者が見いだした関係だけを書く。存在しない Node は結べない。本物のデータに書くときは、本物のデータの Node だけを結べる(サンプルデータの Node は本番に出ないため)。',
+						'既にある Node どうしを結ぶ新しい Edge(関係。版 1)を、著者の書き込み先に書く。始点(tail)から終点(head)への、著者が見いだした関係だけを書く。存在しない Node は結べない。本物のデータに書くときは、本物のデータの Node だけを結べる。',
 					inputSchema: z.object({
 						tail: z.array(z.string()).describe('始点の Node の ID(1 つ以上)。'),
 						head: z.array(z.string()).describe('終点の Node の ID(1 つ以上)。'),
@@ -75,7 +75,7 @@ export const authorTools: ToolDefinition[] = [
 				{
 					title: 'タグを付ける',
 					description:
-						'名前で指したタグを、著者の書き込み先に書く。同じ名前のタグがあれば、結びつける Node を nodeIds で置き換える(追加ではない。今の Node も残すときは、list_tags で調べて、全部を渡す)。なければ作る。nodeIds を空の配列にすると、そのタグを消す。タグの名前は著者が決めたものだけを使う。サンプルデータは変更しない。',
+						'名前で指したタグを、著者の書き込み先に書く。同じ名前のタグがあれば、結びつける Node を nodeIds で置き換える(追加ではない。今の Node も残すときは、list_tags で調べて、全部を渡す)。なければ作る。nodeIds を空の配列にすると、そのタグを消す。タグの名前は著者が決めたものだけを使う。',
 					inputSchema: z.object({
 						name: z.string().describe('タグの名前。'),
 						nodeIds: z.array(z.string()).describe('このタグを付ける Node の ID の全部。'),
@@ -115,7 +115,7 @@ export const authorTools: ToolDefinition[] = [
 				{
 					title: '記事を書き直す',
 					description:
-						'著者の書き込み先の記事を書き直す(文言の推敲、読み順の入れ替え、Node や Edge の差し替え)。指定しなかった項目は、今のまま残る。items を指定するときは、読み順の全体を渡す(一部の差分ではない)。骨格は読み順から作り直し、Node と Edge はそのときの最新の版を固定する。ID は変わらない。書き直す前の版は残らない。サンプルデータの記事など、書き込み先にない記事は書き直せない。',
+						'著者の書き込み先の記事を書き直す(文言の推敲、読み順の入れ替え、Node や Edge の差し替え)。指定しなかった項目は、今のまま残る。items を指定するときは、読み順の全体を渡す(一部の差分ではない)。骨格は読み順から作り直し、Node と Edge はそのときの最新の版を固定する。ID は変わらない。書き直す前の版は残らない。書き込み先にない記事は書き直せない。',
 					inputSchema: z.object({
 						id: z.string().describe('書き直す記事の ID(書き込み先の記事)。'),
 						...articleSchema.partial().shape,

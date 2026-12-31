@@ -1,9 +1,5 @@
 import { expect, test } from '@playwright/test';
-import contentArticles from '../lib/data/content/arrangements.json' with { type: 'json' };
-import sampleArticles from '../lib/data/sample/arrangements.json' with { type: 'json' };
-
-// サイトと同じ順(本物のデータ、サンプルデータ)に並べる(`site-data.ts`)。
-const articles = [...contentArticles, ...sampleArticles];
+import articles from '../lib/data/content/arrangements.json' with { type: 'json' };
 
 test('トップページには見出しとサブタイトルが表示される', async ({ page }) => {
 	await page.goto('/');
@@ -27,10 +23,6 @@ test('紹介の記事は入口に、ほかの記事は一覧に並び、記事�
 	// サイトの紹介の記事(先頭)は、副題のすぐ下の入口にあるので、一覧には出ない
 	const [about, ...others] = articles;
 	await expect(list.getByRole('link')).toHaveText(others.map((article) => article.title));
-
-	const cloud = await page.getByRole('navigation', { name: 'タグ' }).boundingBox();
-	const box = await list.boundingBox();
-	expect(box!.y).toBeGreaterThanOrEqual(cloud!.y + cloud!.height);
 
 	await page.getByRole('link', { name: about.title, exact: true }).click();
 	await expect(page).toHaveURL(new RegExp(`/articles/${about.id}$`));

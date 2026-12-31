@@ -9,7 +9,6 @@ import { createCombinationEdgeLookup } from '#lib/combination-edge-resolver.ts';
 import { findCombinationEdgeProblems } from '#lib/combination-edge-integrity.ts';
 import { findHiddenCharacters } from '#lib/plain-text.ts';
 import { assertTagIntegrity } from '#lib/tag-integrity.ts';
-import { sample } from '#lib/site-data.ts';
 import { createSprigNodeLookup, findSprigNodeProblems } from '#lib/sprig-node-lookup.ts';
 import type { SprigNode } from '#lib/sprig-node.ts';
 import type { Tag } from '#lib/tag.ts';
@@ -21,8 +20,7 @@ import type { Outcome } from './composition-tools.ts';
 // - 本物のデータ(`src/lib/data/content/`): 既定。本番で公開する。ID は `node-1` など。
 //   本番には本物のデータしか出ないので、本物のデータは、本物のデータだけを参照できる。
 // - 試作用のデータ(`.trial/`。Git の管理外): 環境変数 `WWWYYY_WRITE_TO=trial` のとき。ID は `trial-node-1` など。
-//   試すためのもので、本物のデータとサンプルデータも参照できる。
-// サンプルデータ(`src/lib/data/sample/`。ID は `sample-node-1` など)は、書き換えない。
+//   試すためのもので、本物のデータも参照できる。
 //
 // 場所は、環境変数 `WWWYYY_CONTENT_DIR`、`WWWYYY_TRIAL_DIR` で変えられる(テスト用)。
 // 本物のデータは、MCP が書き換えるので、読むたびにファイルから読む(起動時の import は使わない)。
@@ -100,7 +98,7 @@ export function readTags(store: Store): Tag[] {
 	return readFile<Tag>(store.dir, TAGS_FILE);
 }
 
-/** MCP が読むデータ。本物のデータ(ファイルから)とサンプルデータ。`includeTrial` なら試作用のデータも足す。 */
+/** MCP が読むデータ。本物のデータ(ファイルから)。`includeTrial` なら試作用のデータも足す。 */
 export function currentData(options: { includeTrial: boolean }): {
 	nodes: SprigNode[];
 	edges: CombinationEdge[];
@@ -110,14 +108,10 @@ export function currentData(options: { includeTrial: boolean }): {
 	const content = contentStore();
 	const trial = options.includeTrial ? [trialStore()] : [];
 	return {
-		nodes: [...readNodes(content), ...sample.nodes, ...trial.flatMap(readNodes)],
-		edges: [...readEdges(content), ...sample.edges, ...trial.flatMap(readEdges)],
-		arrangements: [
-			...readArrangements(content),
-			...sample.arrangements,
-			...trial.flatMap(readArrangements)
-		],
-		tags: [...readTags(content), ...sample.tags, ...trial.flatMap(readTags)]
+		nodes: [...readNodes(content), ...trial.flatMap(readNodes)],
+		edges: [...readEdges(content), ...trial.flatMap(readEdges)],
+		arrangements: [...readArrangements(content), ...trial.flatMap(readArrangements)],
+		tags: [...readTags(content), ...trial.flatMap(readTags)]
 	};
 }
 
@@ -126,10 +120,10 @@ function baseOf(store: Store) {
 	if (store.kind === 'content') return { nodes: [], edges: [], arrangements: [], tags: [] };
 	const content = contentStore();
 	return {
-		nodes: [...readNodes(content), ...sample.nodes],
-		edges: [...readEdges(content), ...sample.edges],
-		arrangements: [...readArrangements(content), ...sample.arrangements],
-		tags: [...readTags(content), ...sample.tags]
+		nodes: [...readNodes(content)],
+		edges: [...readEdges(content)],
+		arrangements: [...readArrangements(content)],
+		tags: [...readTags(content)]
 	};
 }
 
@@ -367,7 +361,7 @@ export function createArticle(
 /**
  * 書き込み先の記事を、書き直す。指定しなかった項目(タイトル、読み順、主題、採用する Edge、図の表示)は、今のまま残す。
  * 骨格は、読み順から作り直す(Node と Edge は、そのときの最新の版を固定する)。ID は変わらない。
- * 書き込み先にない記事(サンプルデータなど)は書き換えられない。書き直す前の版は残さない(記事の版管理は未定)。
+ * 書き込み先にない記事は書き換えられない。書き直す前の版は残さない(記事の版管理は未定)。
  */
 export function updateArticle(
 	id: string,

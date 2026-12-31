@@ -79,7 +79,6 @@ export function getArticle(id: string, source: readonly Arrangement[] = site.arr
 }
 
 /** 記事がどこのデータか。ID の印で分かる(`docs/model.md`)。印なしは、本物のデータ(content)。 */
-function originOf(id: string): 'content' | 'sample' | 'trial' {
-	if (id.startsWith('sample-')) return 'sample';
+function originOf(id: string): 'content' | 'trial' {
 	return id.startsWith('trial-') ? 'trial' : 'content';
 }

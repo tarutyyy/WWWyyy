@@ -115,17 +115,6 @@ test('組み替えの途中で次の移動が始まると、前の組み替え�
 	await expect(page.locator('h1')).toHaveText('文字が組み変わるための文章');
 });
 
-test('サンプル記事どうしでも組み変わる', async ({ page }) => {
-	await open(page, '/lab/transition-05/sample-article-1');
-	const title = await page.locator('h1').textContent();
-	await page.getByRole('link', { name: '共有される情報' }).click();
-	await planned(page);
-	await finish(page);
-	await settled(page, 1);
-	await expect(page.locator('h1')).toHaveText('共有される情報');
-	expect(title).not.toBe('共有される情報');
-});
-
 test('動きを減らす設定のときは、組み替えずに移る', async ({ browser }) => {
 	const context = await browser.newContext({ reducedMotion: 'reduce' });
 	const page = await context.newPage();

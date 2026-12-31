@@ -1,17 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import contentNodes from '../../lib/data/content/sprig-nodes.json' with { type: 'json' };
-import contentTags from '../../lib/data/content/tags.json' with { type: 'json' };
-import sampleNodes from '../../lib/data/sample/sprig-nodes.json' with { type: 'json' };
-import sampleTags from '../../lib/data/sample/tags.json' with { type: 'json' };
-
-// サイトと同じ順(本物のデータ、サンプルデータ)に並べる(`site-data.ts`)。
-const nodes = [...contentNodes, ...sampleNodes];
-const tags = [...contentTags, ...sampleTags];
+import nodes from '../../lib/data/content/sprig-nodes.json' with { type: 'json' };
+import tags from '../../lib/data/content/tags.json' with { type: 'json' };
 
 const bodyOf = (id: string) => nodes.find((node) => node.id === id)!.body;
 const allIds = nodes.map((node) => node.id);
 // 一部の Node にだけ結びつくタグ(絞ると、紙面が変わる)
-const narrowing = tags.find((tag) => tag.nodeIds.length < allIds.length)!;
+const narrowing = (tags as { name: string; nodeIds: string[] }[]).find(
+	(tag) => tag.nodeIds.length < allIds.length
+);
 const sheet = (page: Page) => page.locator('article p[data-node-id]');
 
 /** 組み替えの操作を出す。 */
@@ -46,12 +42,13 @@ test('絞ると、タグが結びつける Node だけが残り、その URL を
 	page,
 	context
 }) => {
+	test.skip(!narrowing, '一部の Node にだけ付くタグが必要');
 	await edit(page, '/compose');
 	await page
 		.getByRole('list', { name: '絞る' })
-		.getByRole('link', { name: narrowing.name, exact: true })
+		.getByRole('link', { name: narrowing!.name, exact: true })
 		.click();
-	const expected = narrowing.nodeIds.map(bodyOf);
+	const expected = narrowing!.nodeIds.map(bodyOf);
 	await expect.poll(() => shown(page)).toEqual(expected);
 
 	const other = await context.newPage();
