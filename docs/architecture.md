@@ -85,14 +85,15 @@ src/
 │   ├── tag-search.ts             タグのあいまい検索
 │   ├── tag-explore.ts            関連タグの探索
 │   ├── tags.ts                   JSON を読み込み、タグを取得する
-│   ├── components/               ArticleBody(Node と自前の文言の列)、TagCloud、SearchBox
+│   ├── components/               ArticleBody(Node と自前の文言の列)、Contents(目次)、PaperEnd(紙面の終わり)、TagCloud、SearchBox
 │   ├── data/                     本物のデータ(JSON。`content/`)
 │   └── assets/favicon.svg
 └── routes/
     ├── +layout.ts       prerender = true(全ページを静的生成)
     ├── +layout.svelte   全ページ共通の外枠(CSS とファビコンの読み込み)
-    ├── +page.svelte     トップページ(サイト名・罫線・サブタイトル・検索欄・タグクラウド)
+    ├── +page.svelte     トップページ(サイト名・サブタイトル・目次)
     ├── articles/[id]/   記事ページ(URL は仮設計。静的生成)
+    ├── tags/            タグの紙面(検索欄とタグクラウド)
     ├── tags/[id]/       タグページ(URL は仮設計。静的生成)
     └── *.e2e.ts         Playwright テスト
 ```
@@ -166,7 +167,7 @@ Transition Engine
 ## 6. ページ構成とコンテンツ管理【構想・未定】
 
 将来、日記、随筆、技術記事、ソースコード、制作物、技術的な実験、個人用ツール、リンク集などを載せる可能性があります。
-トップページ(トップページ)は、いまはサイト名・検索欄・タグクラウドで入る形です。目次にするかは未定で、Query や URL と一緒に決めます。
+トップページは、サイト名と目次で入る形です(検索欄とタグクラウドは `/tags` にあります)。
 分類や URL 構造は確定していません。
 
 記事は、Markdown から生成しません。記事は、Node と Edge の部分グラフと、読み順(Arrangement)で表します([model.md](model.md))。
