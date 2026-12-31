@@ -33,6 +33,10 @@ test('タグクラウドの下に、すべての記事の題名が並び、記�
 	await list.getByRole('link', { name: articles[0].title, exact: true }).click();
 	await expect(page).toHaveURL(new RegExp(`/articles/${articles[0].id}$`));
 	await expect(page.getByRole('heading', { level: 1, name: articles[0].title })).toBeVisible();
+
+	// 左上のサイト名から、トップへ戻れる
+	await page.getByRole('link', { name: 'WWWyyy', exact: true }).click();
+	await expect(page).toHaveURL('/');
 });
 
 test('罫線は画面の縦中央にある', async ({ page }) => {

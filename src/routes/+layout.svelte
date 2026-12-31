@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import { tick } from 'svelte';
+	import { resolve } from '$app/paths';
 	import { onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { AgentNotes, setAgentNotes } from '#lib/agent-notes.svelte.ts';
@@ -72,6 +73,9 @@
 <svelte:window onresize={() => turn?.cancel()} />
 
 <div bind:this={sheet} data-sheet>
+	{#if page.route.id !== '/' && !isLab(page.route.id)}
+		<header><a href={resolve('/')}>WWWyyy</a></header>
+	{/if}
 	{@render children()}
 	{#if !isLab(page.route.id)}
 		<AgentLink />
@@ -79,6 +83,20 @@
 </div>
 
 <style>
+	/* どのページからも、すぐトップへ戻れるように、左上に小さくサイト名を置く。 */
+	header {
+		position: absolute;
+		top: 1.25rem;
+		left: 1.5rem;
+		font-size: 0.875rem;
+		letter-spacing: 0.14em;
+	}
+
+	header a {
+		color: inherit;
+		text-decoration: none;
+	}
+
 	/* 組み変えている間は、紙面を隠し、その複製(字、罫線、入力欄)だけを見せる。 */
 	:global(html[data-turning] [data-sheet]) {
 		visibility: hidden;
