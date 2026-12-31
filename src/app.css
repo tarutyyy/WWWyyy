@@ -1,10 +1,16 @@
 :root {
 	--paper: #f7f4ef;
 	--ink: #2b2622;
+	/* 紙面の柱の幅。画面の左右には、24px ずつ残す。 */
+	--column: min(30rem, 100% - 48px);
 
 	--font-serif:
 		'Hiragino Mincho ProN', 'Yu Mincho', 'YuMincho', 'Noto Serif CJK JP', 'Noto Serif JP',
 		'IPAexMincho', serif;
+	/* 著者の文章(明朝)と、AI の補足を、書体で分ける。 */
+	--font-sans:
+		'Hiragino Sans', 'Yu Gothic Medium', 'Yu Gothic', 'Noto Sans CJK JP', 'Noto Sans JP',
+		'IPAexGothic', sans-serif;
 	--font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Menlo, Consolas, monospace;
 }
 
@@ -15,6 +21,9 @@
 }
 
 html {
+	/* 紙面の横に、紙ではないものを見せない。スクロールの操作は、そのまま使える。
+	   バーが場所を取らないので、ページの長さが変わっても、紙面は横にずれない。 */
+	scrollbar-width: none;
 	background-color: var(--paper);
 	color: var(--ink);
 	font-family: var(--font-serif);
@@ -41,4 +50,69 @@ pre,
 kbd,
 samp {
 	font-family: var(--font-mono);
+}
+
+/*
+	紙面の組版。試作のページ(`/lab/`)には当てないので、`+layout.svelte` が付ける印の中だけにする。
+*/
+.typeset {
+	font-size: 19px;
+	line-height: 1.9;
+	line-break: strict;
+}
+
+/* トップ以外の紙面の柱。題名、本文、目次の左端を揃える。 */
+.column {
+	width: var(--column);
+	margin: 0 auto;
+	padding: clamp(100px, 15vh, 124px) 0 40px;
+}
+
+.title {
+	margin-bottom: clamp(40px, 8vh, 64px);
+	font-size: clamp(34px, 8.6vw, 46px);
+	font-weight: 400;
+	letter-spacing: 0.02em;
+	line-height: 1.4;
+}
+
+/*
+	押せる文字の下線。押せる要素の中の `<span class="u">` に付ける。
+	ふだんの 1px は `text-decoration`(文字遷移の複製が写すのは、これ)。ホバーとフォーカスの 3px だけを、背景で描く。
+	背景の位置は、ふだんは右端、ホバー中は左端にするので、左から引かれて、右へ抜ける。
+	複製した入力欄は紙面の外に置かれるので、この指定は、祖先の印に頼らない。
+*/
+.u {
+	padding-bottom: 0.16em;
+	background: linear-gradient(currentColor, currentColor) no-repeat 100% 100% / 0 3px;
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.35em;
+	transition: background-size 0.38s cubic-bezier(0.4, 0, 0.1, 1);
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
+}
+
+:is(a, button):focus-visible .u {
+	background-position: 0 100%;
+	background-size: 100% 3px;
+}
+
+/* 指で触る画面では、押した後にホバーが残るので、ホバーの線を出さない。 */
+@media (hover: hover) {
+	:is(a, button):hover .u {
+		background-position: 0 100%;
+		background-size: 100% 3px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.u {
+		transition: none;
+	}
+}
+
+/* 活字棚からの登場の前に、組み上がった紙面が一瞬見えないように隠す(印は `static/intro.js` が付ける)。 */
+html[data-intro] [data-sheet] {
+	visibility: hidden;
 }

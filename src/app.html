@@ -5,6 +5,8 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
 		<meta name="theme-color" content="#f7f4ef" />
+		<!-- トップを直接開いたときの登場の準備。紙面が描かれる前に動かすので、`defer` を付けない。 -->
+		<script src="%sveltekit.assets%/intro.js"></script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">

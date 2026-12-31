@@ -1,0 +1,75 @@
+[
+	{
+		"id": "article-1",
+		"title": "このサイトについて",
+		"skeleton": {
+			"nodes": [
+				{
+					"id": "node-pfbz1yvp",
+					"version": 1
+				},
+				{
+					"id": "node-wxg75u6j",
+					"version": 1
+				},
+				{
+					"id": "node-2a5zr74u",
+					"version": 1
+				},
+				{
+					"id": "node-lmseulkt",
+					"version": 1
+				},
+				{
+					"id": "node-317syis1",
+					"version": 1
+				},
+				{
+					"id": "node-7xig5ohr",
+					"version": 1
+				}
+			],
+			"edges": [
+				{
+					"id": "edge-9ji16eha",
+					"version": 1
+				},
+				{
+					"id": "edge-ewikwg48",
+					"version": 1
+				},
+				{
+					"id": "edge-h8432oun",
+					"version": 1
+				}
+			]
+		},
+		"order": [
+			{
+				"kind": "node",
+				"id": "node-pfbz1yvp"
+			},
+			{
+				"kind": "node",
+				"id": "node-wxg75u6j"
+			},
+			{
+				"kind": "node",
+				"id": "node-2a5zr74u"
+			},
+			{
+				"kind": "node",
+				"id": "node-lmseulkt"
+			},
+			{
+				"kind": "node",
+				"id": "node-317syis1"
+			},
+			{
+				"kind": "node",
+				"id": "node-7xig5ohr"
+			}
+		],
+		"showGraph": false
+	}
+]

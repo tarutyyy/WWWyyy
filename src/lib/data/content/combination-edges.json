@@ -1,0 +1,32 @@
+[
+	{
+		"id": "edge-9ji16eha",
+		"version": 1,
+		"tail": ["node-lmseulkt"],
+		"head": ["node-317syis1"],
+		"predicate": "だから企んでいる",
+		"reason": "まとめる作業を任せられるなら、自分は呟きを溜めるだけでよくなる",
+		"author": "tarutyyy",
+		"createdAt": "2026-12-31T07:08:45Z"
+	},
+	{
+		"id": "edge-ewikwg48",
+		"version": 1,
+		"tail": ["node-317syis1"],
+		"head": ["node-2a5zr74u"],
+		"predicate": "素になる",
+		"reason": "溜めた呟きが、寄り合ってコンテンツになる情報になる",
+		"author": "tarutyyy",
+		"createdAt": "2026-12-31T07:08:45Z"
+	},
+	{
+		"id": "edge-h8432oun",
+		"version": 1,
+		"tail": ["node-7xig5ohr"],
+		"head": ["node-2a5zr74u"],
+		"predicate": "読者の側から叶える",
+		"reason": "読者の希望に応じて形が変わる空間を、MCP で実際に触れるようにする",
+		"author": "tarutyyy",
+		"createdAt": "2026-12-31T07:08:45Z"
+	}
+]
