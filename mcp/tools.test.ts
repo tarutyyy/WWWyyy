@@ -1,8 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import sampleArticles from '../src/lib/data/sample/arrangements.json';
-import type { Arrangement } from '#lib/arrangement.ts';
 import { site } from '#lib/site-data.ts';
 import { getArticle, listArticles, listEdges, listNodes, listTags } from './tools';
+import { fixtureArrangements } from '../src/lib/test-fixtures';
 
 describe('listNodes', () => {
 	test('各 Node の最新の版を、1 つずつ、データの順に返す', () => {
@@ -73,19 +72,19 @@ describe('listArticles', () => {
 });
 
 describe('getArticle', () => {
-	test('骨格と図の表示を含めて、記事 1 本を返す。実データの記事は origin が sample', () => {
-		const source = sampleArticles[0] as Arrangement;
-		const article = getArticle(source.id)!;
+	test('骨格と図の表示を含めて、記事 1 本を返す。印のない ID の origin は content', () => {
+		const source = fixtureArrangements[0];
+		const article = getArticle(source.id, [source])!;
 		expect(article.skeleton).toEqual(source.skeleton);
 		expect(article.showGraph).toBe(source.showGraph);
-		expect(article.origin).toBe('sample');
+		expect(article.origin).toBe('content');
 		expect(article.order).toEqual(listArticles([source])[0].order);
 	});
 
 	test('試作用の印がある ID は trial、印のない ID は content。存在しない ID は undefined', () => {
-		const trial = { ...(sampleArticles[0] as Arrangement), id: 'trial-article-1' };
+		const trial = { ...fixtureArrangements[0], id: 'trial-article-1' };
 		expect(getArticle('trial-article-1', [trial])!.origin).toBe('trial');
 		expect(getArticle('article-1', [{ ...trial, id: 'article-1' }])!.origin).toBe('content');
-		expect(getArticle('sample-article-999')).toBeUndefined();
+		expect(getArticle('fixture-article-999')).toBeUndefined();
 	});
 });

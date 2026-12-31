@@ -1,6 +1,11 @@
-import { describe, expect, test } from 'vitest';
-import sampleNodes from './data/sample/sprig-nodes.json';
+import { describe, expect, test, vi } from 'vitest';
 import { readTag, tags } from './tags';
+import { fixtureNodes } from './test-fixtures';
+
+vi.mock('./site-data', async () => {
+	const { fixtureSite } = await import('./test-fixtures');
+	return { site: fixtureSite };
+});
 
 describe('readTag', () => {
 	test('ID・名前・タグに定義された順序の Node を返す', () => {
@@ -10,7 +15,7 @@ describe('readTag', () => {
 		expect(result?.name).toBe(tag.name);
 		expect(result?.nodes.map((s) => s.id)).toEqual(tag.nodeIds);
 		for (const node of result?.nodes ?? []) {
-			expect(sampleNodes).toContainEqual(node);
+			expect(fixtureNodes).toContainEqual(node);
 		}
 	});
 

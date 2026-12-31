@@ -1,10 +1,8 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import sampleNodes from '../src/lib/data/sample/sprig-nodes.json';
 import { getComposition } from './composition-tools';
-import sampleEdges from '../src/lib/data/sample/combination-edges.json';
 import {
 	contentStore,
 	createArticle,
@@ -21,15 +19,26 @@ import {
 	type Store
 } from './data-store';
 import { listArticles, listNodes } from './tools';
-import sampleArrangements from '../src/lib/data/sample/arrangements.json';
+import { fixtureArrangements, fixtureEdges, fixtureNodes } from '../src/lib/test-fixtures';
 
 let dir: string;
+let base: string;
 let store: Store;
 beforeEach(() => {
 	dir = mkdtempSync(join(tmpdir(), 'wwwyyy-trial-'));
+	// 試作用のデータから参照できる「本物のデータ」は、固定データを置いた一時ディレクトリにする
+	base = mkdtempSync(join(tmpdir(), 'wwwyyy-content-'));
+	writeFileSync(join(base, 'sprig-nodes.json'), JSON.stringify(fixtureNodes));
+	writeFileSync(join(base, 'combination-edges.json'), JSON.stringify(fixtureEdges));
+	writeFileSync(join(base, 'arrangements.json'), JSON.stringify(fixtureArrangements));
+	process.env.WWWYYY_CONTENT_DIR = base;
 	store = trialStore(dir);
 });
-afterEach(() => rmSync(dir, { recursive: true, force: true }));
+afterEach(() => {
+	delete process.env.WWWYYY_CONTENT_DIR;
+	rmSync(dir, { recursive: true, force: true });
+	rmSync(base, { recursive: true, force: true });
+});
 
 const fixedNow = () => new Date('2026-12-19T12:34:56.789Z');
 
@@ -66,16 +75,16 @@ describe('createNode', () => {
 	});
 
 	test('実データは変わらない', () => {
-		const before = structuredClone(sampleNodes);
+		const before = structuredClone(fixtureNodes);
 		createNode('一つ', { store });
-		expect(sampleNodes).toEqual(before);
+		expect(fixtureNodes).toEqual(before);
 	});
 });
 
 describe('試作用の Node は、読む道具から見える', () => {
 	test('listNodes、getComposition に現れる', () => {
 		createNode('見えるはず', { store });
-		const nodes = [...sampleNodes, ...readNodes(store)];
+		const nodes = [...fixtureNodes, ...readNodes(store)];
 		expect(listNodes(nodes).at(-1)?.body).toBe('見えるはず');
 		const view = getComposition(undefined, 'http://example.test', nodes);
 		expect(view.ok && view.value.nodes.at(-1)?.body).toBe('見えるはず');
@@ -88,8 +97,8 @@ describe('試作用の Node は、読む道具から見える', () => {
 
 describe('createEdge', () => {
 	const input = {
-		tail: ['sample-node-1'],
-		head: ['sample-node-3'],
+		tail: ['fixture-node-1'],
+		head: ['fixture-node-3'],
 		predicate: '考察',
 		reason: ' 試しの理由 '
 	};
@@ -102,8 +111,8 @@ describe('createEdge', () => {
 				edge: {
 					id: expect.stringMatching(/^trial-edge-[0-9a-z]{8}$/) as string,
 					version: 1,
-					tail: ['sample-node-1'],
-					head: ['sample-node-3'],
+					tail: ['fixture-node-1'],
+					head: ['fixture-node-3'],
 					predicate: '考察',
 					reason: '試しの理由',
 					author: 'tester',
@@ -118,10 +127,10 @@ describe('createEdge', () => {
 		const made = createNode('試作用の Node', { store });
 		if (!made.ok) throw new Error(made.message);
 		const outcome = createEdge(
-			{ tail: ['sample-node-1', 'sample-node-1'], head: [made.value.node.id], predicate: '帰結' },
+			{ tail: ['fixture-node-1', 'fixture-node-1'], head: [made.value.node.id], predicate: '帰結' },
 			{ store }
 		);
-		expect(outcome.ok && outcome.value.edge.tail).toEqual(['sample-node-1']);
+		expect(outcome.ok && outcome.value.edge.tail).toEqual(['fixture-node-1']);
 		expect(outcome.ok && outcome.value.edge.reason).toBe('');
 	});
 
@@ -135,9 +144,9 @@ describe('createEdge', () => {
 	});
 
 	test('実データは変わらない', () => {
-		const before = structuredClone(sampleEdges);
+		const before = structuredClone(fixtureEdges);
 		createEdge(input, { store });
-		expect(sampleEdges).toEqual(before);
+		expect(fixtureEdges).toEqual(before);
 	});
 });
 
@@ -146,14 +155,14 @@ describe('createArticle', () => {
 		const outcome = createArticle(
 			{
 				title: '試しの記事',
-				subject: 'sample-node-1',
+				subject: 'fixture-node-1',
 				items: [
 					{ text: 'はじめに' },
-					{ nodeId: 'sample-node-1' },
+					{ nodeId: 'fixture-node-1' },
 					{ text: 'つぎに' },
-					{ nodeId: 'sample-node-2' }
+					{ nodeId: 'fixture-node-2' }
 				],
-				edgeIds: ['sample-edge-1']
+				edgeIds: ['fixture-edge-1']
 			},
 			{ store }
 		);
@@ -163,19 +172,19 @@ describe('createArticle', () => {
 				article: {
 					id: expect.stringMatching(/^trial-article-[0-9a-z]{8}$/) as string,
 					title: '試しの記事',
-					subject: 'sample-node-1',
+					subject: 'fixture-node-1',
 					skeleton: {
 						nodes: [
-							{ id: 'sample-node-1', version: 1 },
-							{ id: 'sample-node-2', version: 1 }
+							{ id: 'fixture-node-1', version: 1 },
+							{ id: 'fixture-node-2', version: 1 }
 						],
-						edges: [{ id: 'sample-edge-1', version: 1 }]
+						edges: [{ id: 'fixture-edge-1', version: 1 }]
 					},
 					order: [
 						{ kind: 'text', text: 'はじめに' },
-						{ kind: 'node', id: 'sample-node-1' },
+						{ kind: 'node', id: 'fixture-node-1' },
 						{ kind: 'text', text: 'つぎに' },
-						{ kind: 'node', id: 'sample-node-2' }
+						{ kind: 'node', id: 'fixture-node-2' }
 					],
 					showGraph: false
 				}
@@ -192,24 +201,24 @@ describe('createArticle', () => {
 			{ store }
 		);
 		expect(outcome.ok).toBe(true);
-		const listed = listArticles([...sampleArrangements, ...readArrangements(store)] as never);
+		const listed = listArticles([...fixtureArrangements, ...readArrangements(store)] as never);
 		expect(listed.at(-1)?.title).toBe('試作の記事');
 	});
 
 	test('主題は省略できる', () => {
 		const outcome = createArticle(
-			{ title: '主題なし', items: [{ nodeId: 'sample-node-1' }] },
+			{ title: '主題なし', items: [{ nodeId: 'fixture-node-1' }] },
 			{ store }
 		);
 		expect(outcome.ok && 'subject' in outcome.value.article).toBe(false);
 	});
 
 	test.each([
-		['タイトルが空', { title: ' ', items: [{ nodeId: 'sample-node-1' }] }, 'タイトルが空です。'],
+		['タイトルが空', { title: ' ', items: [{ nodeId: 'fixture-node-1' }] }, 'タイトルが空です。'],
 		['読み順が空', { title: 't', items: [] }, '読み順が空です。'],
 		[
 			'自前の文言が空',
-			{ title: 't', items: [{ text: ' ' }, { nodeId: 'sample-node-1' }] },
+			{ title: 't', items: [{ text: ' ' }, { nodeId: 'fixture-node-1' }] },
 			'自前の文言が空です。'
 		],
 		[
@@ -219,7 +228,7 @@ describe('createArticle', () => {
 		],
 		[
 			'存在しない Edge',
-			{ title: 't', items: [{ nodeId: 'sample-node-1' }], edgeIds: ['edge-999'] },
+			{ title: 't', items: [{ nodeId: 'fixture-node-1' }], edgeIds: ['edge-999'] },
 			'Edge edge-999 は存在しません。'
 		]
 	])('%s と、失敗し、何も書かない', (_name, input, message) => {
@@ -229,41 +238,41 @@ describe('createArticle', () => {
 
 	test('同じ Node を 2 回載せると、失敗する', () => {
 		const outcome = createArticle(
-			{ title: 't', items: [{ nodeId: 'sample-node-1' }, { nodeId: 'sample-node-1' }] },
+			{ title: 't', items: [{ nodeId: 'fixture-node-1' }, { nodeId: 'fixture-node-1' }] },
 			{ store }
 		);
 		expect(outcome.ok).toBe(false);
 		expect(!outcome.ok && outcome.message).toContain(
-			'読み順に同じ Node が複数回あります: sample-node-1'
+			'読み順に同じ Node が複数回あります: fixture-node-1'
 		);
 		expect(readArrangements(store)).toEqual([]);
 	});
 
 	test('主題が読み順にない Node だと、失敗する', () => {
 		const outcome = createArticle(
-			{ title: 't', subject: 'sample-node-2', items: [{ nodeId: 'sample-node-1' }] },
+			{ title: 't', subject: 'fixture-node-2', items: [{ nodeId: 'fixture-node-1' }] },
 			{ store }
 		);
 		expect(!outcome.ok && outcome.message).toContain(
-			'主題 sample-node-2 が、骨格の Node にありません'
+			'主題 fixture-node-2 が、骨格の Node にありません'
 		);
 	});
 
 	test('Edge の端点が読み順にないと、失敗する', () => {
 		const outcome = createArticle(
-			{ title: 't', items: [{ nodeId: 'sample-node-1' }], edgeIds: ['sample-edge-1'] },
+			{ title: 't', items: [{ nodeId: 'fixture-node-1' }], edgeIds: ['fixture-edge-1'] },
 			{ store }
 		);
 		expect(!outcome.ok && outcome.message).toContain('端点が、骨格の Node にありません');
 	});
 
 	test('続けて作ると、別の ID が付き、実データは変わらない', () => {
-		const before = structuredClone(sampleArrangements);
-		createArticle({ title: '一', items: [{ nodeId: 'sample-node-1' }] }, { store });
-		createArticle({ title: '二', items: [{ nodeId: 'sample-node-1' }] }, { store });
+		const before = structuredClone(fixtureArrangements);
+		createArticle({ title: '一', items: [{ nodeId: 'fixture-node-1' }] }, { store });
+		createArticle({ title: '二', items: [{ nodeId: 'fixture-node-1' }] }, { store });
 		const ids = readArrangements(store).map((a) => a.id);
 		expect(new Set(ids).size).toBe(2);
-		expect(sampleArrangements).toEqual(before);
+		expect(fixtureArrangements).toEqual(before);
 	});
 });
 
@@ -272,9 +281,9 @@ describe('updateArticle', () => {
 		const outcome = createArticle(
 			{
 				title: '初稿',
-				subject: 'sample-node-1',
-				items: [{ text: 'はじめに' }, { nodeId: 'sample-node-1' }, { nodeId: 'sample-node-2' }],
-				edgeIds: ['sample-edge-1']
+				subject: 'fixture-node-1',
+				items: [{ text: 'はじめに' }, { nodeId: 'fixture-node-1' }, { nodeId: 'fixture-node-2' }],
+				edgeIds: ['fixture-edge-1']
 			},
 			{ store }
 		);
@@ -289,8 +298,8 @@ describe('updateArticle', () => {
 			{
 				items: [
 					{ text: '推敲した、はじめに' },
-					{ nodeId: 'sample-node-1' },
-					{ nodeId: 'sample-node-2' }
+					{ nodeId: 'fixture-node-1' },
+					{ nodeId: 'fixture-node-2' }
 				]
 			},
 			{ store }
@@ -312,16 +321,16 @@ describe('updateArticle', () => {
 
 	test('読み順から Node を外すと、骨格も作り直される(Edge の端点が欠けるなら失敗する)', () => {
 		const before = make();
-		const outcome = updateArticle(before.id, { items: [{ nodeId: 'sample-node-1' }] }, { store });
+		const outcome = updateArticle(before.id, { items: [{ nodeId: 'fixture-node-1' }] }, { store });
 		expect(outcome.ok).toBe(false);
 		expect(readArrangements(store)).toEqual([before]);
 		const ok = updateArticle(
 			before.id,
-			{ items: [{ nodeId: 'sample-node-1' }], edgeIds: [], subject: 'sample-node-1' },
+			{ items: [{ nodeId: 'fixture-node-1' }], edgeIds: [], subject: 'fixture-node-1' },
 			{ store }
 		);
 		expect(ok.ok && ok.value.article.skeleton.nodes.map((pin) => pin.id)).toEqual([
-			'sample-node-1'
+			'fixture-node-1'
 		]);
 	});
 
@@ -334,11 +343,11 @@ describe('updateArticle', () => {
 		expect(readArrangements(store)).toEqual([before]);
 	});
 
-	test('サンプルデータの記事と、存在しない記事は、書き直せない', () => {
-		const sampleId = sampleArrangements[0].id;
-		expect(updateArticle(sampleId, { title: 'x' }, { store })).toEqual({
+	test('書き込み先にない記事と、存在しない記事は、書き直せない', () => {
+		const otherId = fixtureArrangements[0].id;
+		expect(updateArticle(otherId, { title: 'x' }, { store })).toEqual({
 			ok: false,
-			message: `記事 ${sampleId} は、書き込み先(試作用のデータ)の記事ではないため、書き直せません。`
+			message: `記事 ${otherId} は、書き込み先(試作用のデータ)の記事ではないため、書き直せません。`
 		});
 		expect(updateArticle('article-9999', { title: 'x' }, { store })).toEqual({
 			ok: false,
@@ -377,24 +386,24 @@ describe('本物のデータに書く', () => {
 		expect(readArrangements(content)).toHaveLength(1);
 	});
 
-	test('サンプルデータの Node・Edge は使えない(本番に出ないため)', () => {
+	test('ほかの場所の Node・Edge は使えない', () => {
 		expect(
 			createEdge(
-				{ tail: ['sample-node-1'], head: ['sample-node-2'], predicate: '考察' },
+				{ tail: ['fixture-node-1'], head: ['fixture-node-2'], predicate: '考察' },
 				{ store: content }
 			).ok
 		).toBe(false);
 		expect(
-			createArticle({ title: 't', items: [{ nodeId: 'sample-node-1' }] }, { store: content })
+			createArticle({ title: 't', items: [{ nodeId: 'fixture-node-1' }] }, { store: content })
 		).toEqual({
 			ok: false,
-			message: 'Node sample-node-1 は存在しません。'
+			message: 'Node fixture-node-1 は存在しません。'
 		});
 		expect(readEdges(content)).toEqual([]);
 		expect(readArrangements(content)).toEqual([]);
 	});
 
-	test('本物のデータの記事を書き直せる。サンプルデータの記事は書き直せない', () => {
+	test('本物のデータの記事を書き直せる。ほかの場所の記事は書き直せない', () => {
 		const node = createNode('本物の考え', { store: content });
 		if (!node.ok) throw new Error(node.message);
 		const made = createArticle(
@@ -406,7 +415,7 @@ describe('本物のデータに書く', () => {
 			true
 		);
 		expect(readArrangements(content)[0].title).toBe('改題');
-		expect(updateArticle(sampleArrangements[0].id, { title: 'x' }, { store: content }).ok).toBe(
+		expect(updateArticle(fixtureArrangements[0].id, { title: 'x' }, { store: content }).ok).toBe(
 			false
 		);
 	});
@@ -419,12 +428,12 @@ describe('見えない文字', () => {
 		const node = createNode(hidden, { store });
 		expect(!node.ok && node.message).toContain('U+200B, U+E0041');
 		const edge = createEdge(
-			{ tail: ['sample-node-1'], head: ['sample-node-2'], predicate: '考察', reason: hidden },
+			{ tail: ['fixture-node-1'], head: ['fixture-node-2'], predicate: '考察', reason: hidden },
 			{ store }
 		);
 		expect(!edge.ok && edge.message).toContain('U+200B');
 		const article = createArticle(
-			{ title: '題', items: [{ nodeId: 'sample-node-1' }, { text: hidden }] },
+			{ title: '題', items: [{ nodeId: 'fixture-node-1' }, { text: hidden }] },
 			{ store }
 		);
 		expect(!article.ok && article.message).toContain('U+200B');
@@ -469,7 +478,7 @@ describe('setTag', () => {
 		setTag({ name: '場所', nodeIds: [first] }, { store: content });
 		const before = readTags(content);
 		for (const input of [
-			{ name: '文字', nodeIds: ['sample-node-1'] },
+			{ name: '文字', nodeIds: ['fixture-node-1'] },
 			{ name: '文字', aliases: ['場所'], nodeIds: [first] },
 			{ name: '文\u200B字', nodeIds: [first] },
 			{ name: ' ', nodeIds: [first] }
@@ -486,7 +495,7 @@ describe('setTag', () => {
 			const { tags } = currentData({ includeTrial: false });
 			expect(tags.map((tag) => tag.name)).toContain('場所');
 		} finally {
-			delete process.env.WWWYYY_CONTENT_DIR;
+			process.env.WWWYYY_CONTENT_DIR = base;
 		}
 	});
 });

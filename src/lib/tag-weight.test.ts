@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import sampleTags from './data/sample/tags.json';
 import type { Tag } from './tag';
 import { calculateTagWeight, calculateTagWeights } from './tag-weight';
+import { fixtureTags } from './test-fixtures';
 
 const tag = (id: string, nodeIds: string[]): Tag => ({ id, name: id, aliases: [], nodeIds });
 
@@ -25,8 +25,8 @@ describe('calculateTagWeight', () => {
 	});
 
 	test('タグに重要度の属性がなくても計算できる(手書きの重みを持たない)', () => {
-		expect(Object.keys(sampleTags[0]).sort()).toEqual(['aliases', 'id', 'name', 'nodeIds']);
-		expect(calculateTagWeight(sampleTags[0])).toBe(2);
+		expect(Object.keys(fixtureTags[0]).sort()).toEqual(['aliases', 'id', 'name', 'nodeIds']);
+		expect(calculateTagWeight(fixtureTags[0])).toBe(2);
 	});
 });
 

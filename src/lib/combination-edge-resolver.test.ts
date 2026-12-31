@@ -7,11 +7,10 @@ import {
 	MissingEdgeNodeError,
 	resolveEdgeNodes
 } from './combination-edge-resolver';
-import sampleEdges from './data/sample/combination-edges.json';
-import sampleNodes from './data/sample/sprig-nodes.json';
 import { createSprigNodeLookup } from './sprig-node-lookup';
+import { fixtureEdges, fixtureNodes } from './test-fixtures';
 
-const lookupNode = createSprigNodeLookup(sampleNodes);
+const lookupNode = createSprigNodeLookup(fixtureNodes);
 
 describe('createCombinationEdgeLookup', () => {
 	const edges = [
@@ -41,14 +40,14 @@ describe('createCombinationEdgeLookup', () => {
 
 describe('resolveEdgeNodes', () => {
 	test('tail と head の Node を、定義された順序で返す', () => {
-		const edge = makeEdge('e', ['sample-node-2', 'sample-node-1'], ['sample-node-3']);
+		const edge = makeEdge('e', ['fixture-node-2', 'fixture-node-1'], ['fixture-node-3']);
 		const { tail, head } = resolveEdgeNodes(edge, lookupNode);
-		expect(tail.map((n) => n.id)).toEqual(['sample-node-2', 'sample-node-1']);
-		expect(head.map((n) => n.id)).toEqual(['sample-node-3']);
+		expect(tail.map((n) => n.id)).toEqual(['fixture-node-2', 'fixture-node-1']);
+		expect(head.map((n) => n.id)).toEqual(['fixture-node-3']);
 	});
 
 	test('存在しない Node を、tail と head をまたいで、すべて示して例外にする', () => {
-		const edge = makeEdge('e', ['nope-1', 'sample-node-1'], ['nope-2', 'nope-1']);
+		const edge = makeEdge('e', ['nope-1', 'fixture-node-1'], ['nope-2', 'nope-1']);
 		try {
 			resolveEdgeNodes(edge, lookupNode);
 			expect.unreachable();
@@ -59,10 +58,10 @@ describe('resolveEdgeNodes', () => {
 	});
 
 	test('Edge も Node も変更しない', () => {
-		const edge = makeEdge('e', ['sample-node-1'], ['sample-node-2']);
-		const snapshot = JSON.stringify([edge, sampleNodes]);
+		const edge = makeEdge('e', ['fixture-node-1'], ['fixture-node-2']);
+		const snapshot = JSON.stringify([edge, fixtureNodes]);
 		resolveEdgeNodes(edge, lookupNode);
-		expect(JSON.stringify([edge, sampleNodes])).toBe(snapshot);
+		expect(JSON.stringify([edge, fixtureNodes])).toBe(snapshot);
 	});
 });
 
@@ -121,17 +120,17 @@ describe('findReachableNodeIds', () => {
 	});
 });
 
-describe('サンプルデータ', () => {
+describe('固定データ', () => {
 	test('すべての Edge が、存在する Node に解決できる', () => {
-		for (const edge of sampleEdges) {
+		for (const edge of fixtureEdges) {
 			expect(() => resolveEdgeNodes(edge, lookupNode)).not.toThrow();
 		}
 	});
 
-	test('sample-node-1 から、2 つの Node に辿れる', () => {
-		expect(findReachableNodeIds(sampleEdges, 'sample-node-1').sort()).toEqual([
-			'sample-node-2',
-			'sample-node-3'
+	test('fixture-node-1 から、2 つの Node に辿れる', () => {
+		expect(findReachableNodeIds(fixtureEdges, 'fixture-node-1').sort()).toEqual([
+			'fixture-node-2',
+			'fixture-node-3'
 		]);
 	});
 });

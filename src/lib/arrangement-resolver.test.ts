@@ -1,10 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import type { Arrangement } from './arrangement';
 import { MissingArrangementNodeError, resolveArrangement } from './arrangement-resolver';
-import sampleArrangements from './data/sample/arrangements.json';
-import sampleNodes from './data/sample/sprig-nodes.json';
 import { makeNode } from './sprig-node.fixture';
 import { createSprigNodeLookup } from './sprig-node-lookup';
+import { fixtureArrangements, fixtureNodes } from './test-fixtures';
 
 const nodes = [makeNode('a', 'A'), makeNode('a', 'A2', 2), makeNode('b', 'B'), makeNode('c', 'C')];
 const lookup = createSprigNodeLookup(nodes);
@@ -77,9 +76,9 @@ describe('正常系', () => {
 		expect(resolveArrangement(arrangement, lookup)).toHaveLength(4);
 	});
 
-	test('サンプルの Arrangement をすべて解決できる', () => {
-		const sampleLookup = createSprigNodeLookup(sampleNodes);
-		for (const arrangement of sampleArrangements as Arrangement[]) {
+	test('固定データの Arrangement をすべて解決できる', () => {
+		const sampleLookup = createSprigNodeLookup(fixtureNodes);
+		for (const arrangement of fixtureArrangements) {
 			const resolved = resolveArrangement(arrangement, sampleLookup);
 			expect(resolved).toHaveLength(arrangement.order.length);
 		}

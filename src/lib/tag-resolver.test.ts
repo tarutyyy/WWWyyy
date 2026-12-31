@@ -1,6 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import sampleNodes from './data/sample/sprig-nodes.json';
-import sampleTags from './data/sample/tags.json';
 import { createSprigNodeLookup } from './sprig-node-lookup';
 import type { Tag } from './tag';
 import {
@@ -9,17 +7,18 @@ import {
 	MissingTagSprigNodeError,
 	resolveTagNodes
 } from './tag-resolver';
+import { fixtureNodes, fixtureTags } from './test-fixtures';
 
-const lookupNode = createSprigNodeLookup(sampleNodes);
+const lookupNode = createSprigNodeLookup(fixtureNodes);
 
 describe('createTagLookup', () => {
 	test('ID からタグを引ける', () => {
-		const lookup = createTagLookup(sampleTags);
-		expect(lookup('sample-tag-1')).toBe(sampleTags[0]);
+		const lookup = createTagLookup(fixtureTags);
+		expect(lookup('fixture-tag-1')).toBe(fixtureTags[0]);
 	});
 
 	test('未知の ID には undefined を返す', () => {
-		expect(createTagLookup(sampleTags)('nope')).toBeUndefined();
+		expect(createTagLookup(fixtureTags)('nope')).toBeUndefined();
 	});
 
 	test('ID が重複していると例外にする', () => {
@@ -37,16 +36,16 @@ describe('resolveTagNodes', () => {
 			id: 't',
 			name: 'n',
 			aliases: [],
-			nodeIds: ['sample-node-3', 'sample-node-1']
+			nodeIds: ['fixture-node-3', 'fixture-node-1']
 		};
 		expect(resolveTagNodes(tag, lookupNode).map((s) => s.id)).toEqual([
-			'sample-node-3',
-			'sample-node-1'
+			'fixture-node-3',
+			'fixture-node-1'
 		]);
 	});
 
 	test('存在しない Node を、すべて示して MissingTagSprigNodeError にする', () => {
-		const tag: Tag = { id: 't', name: 'n', aliases: [], nodeIds: ['x', 'sample-node-1', 'y'] };
+		const tag: Tag = { id: 't', name: 'n', aliases: [], nodeIds: ['x', 'fixture-node-1', 'y'] };
 		try {
 			resolveTagNodes(tag, lookupNode);
 			expect.unreachable();
@@ -58,27 +57,27 @@ describe('resolveTagNodes', () => {
 	});
 
 	test('タグも Node も変更しない', () => {
-		const tag: Tag = { id: 't', name: 'n', aliases: ['a'], nodeIds: ['sample-node-1'] };
+		const tag: Tag = { id: 't', name: 'n', aliases: ['a'], nodeIds: ['fixture-node-1'] };
 		const tagBefore = structuredClone(tag);
-		const nodesBefore = structuredClone(sampleNodes);
+		const nodesBefore = structuredClone(fixtureNodes);
 		const result = resolveTagNodes(tag, lookupNode);
 		expect(tag).toEqual(tagBefore);
-		expect(sampleNodes).toEqual(nodesBefore);
+		expect(fixtureNodes).toEqual(nodesBefore);
 		expect(result).not.toBe(tag.nodeIds);
 	});
 });
 
 describe('createTagsByNode', () => {
 	test('Node を結びつけるタグを、与えられた順序で返す', () => {
-		const tagsOf = createTagsByNode(sampleTags);
-		expect(tagsOf('sample-node-2').map((t) => t.id)).toEqual(['sample-tag-1', 'sample-tag-2']);
-		expect(tagsOf('sample-node-3').map((t) => t.id)).toEqual(['sample-tag-2']);
+		const tagsOf = createTagsByNode(fixtureTags);
+		expect(tagsOf('fixture-node-2').map((t) => t.id)).toEqual(['fixture-tag-1', 'fixture-tag-2']);
+		expect(tagsOf('fixture-node-3').map((t) => t.id)).toEqual(['fixture-tag-2']);
 	});
 
 	test('未知の Node ID や、どのタグにもない Node には空配列を返す', () => {
-		const tagsOf = createTagsByNode(sampleTags);
+		const tagsOf = createTagsByNode(fixtureTags);
 		expect(tagsOf('nope')).toEqual([]);
-		expect(createTagsByNode([])('sample-node-1')).toEqual([]);
+		expect(createTagsByNode([])('fixture-node-1')).toEqual([]);
 	});
 
 	test('同じタグが同じ Node を重複して挙げても、タグは 1 度だけ返す', () => {
@@ -87,8 +86,8 @@ describe('createTagsByNode', () => {
 	});
 
 	test('返した配列を変更しても、次の結果に影響しない', () => {
-		const tagsOf = createTagsByNode(sampleTags);
-		tagsOf('sample-node-2').pop();
-		expect(tagsOf('sample-node-2')).toHaveLength(2);
+		const tagsOf = createTagsByNode(fixtureTags);
+		tagsOf('fixture-node-2').pop();
+		expect(tagsOf('fixture-node-2')).toHaveLength(2);
 	});
 });

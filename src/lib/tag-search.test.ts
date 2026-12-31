@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import sampleTags from './data/sample/tags.json';
 import type { Tag } from './tag';
 import { editDistance, normalize, searchTags } from './tag-search';
+import { fixtureTags } from './test-fixtures';
 
 const tag = (id: string, name: string, aliases: string[] = []): Tag => ({
 	id,
@@ -91,8 +91,8 @@ describe('searchTags', () => {
 		expect(tags).toEqual(before);
 	});
 
-	test('サンプルのタグを検索できる', () => {
-		expect(searchTags(sampleTags, 'こんせぷと')[0].tag.id).toBe('sample-tag-1');
-		expect(searchTags(sampleTags, '設計思想')[0].tag.id).toBe('sample-tag-1');
+	test('固定データのタグを検索できる', () => {
+		expect(searchTags(fixtureTags, 'こんせぷと')[0].tag.id).toBe('fixture-tag-1');
+		expect(searchTags(fixtureTags, '設計思想')[0].tag.id).toBe('fixture-tag-1');
 	});
 });

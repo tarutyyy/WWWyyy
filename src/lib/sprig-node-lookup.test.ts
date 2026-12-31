@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import sampleNodes from './data/sample/sprig-nodes.json';
 import type { SprigNode } from './sprig-node';
 import { makeNode } from './sprig-node.fixture';
 import {
@@ -7,6 +6,7 @@ import {
 	findDuplicateIds,
 	findSprigNodeProblems
 } from './sprig-node-lookup';
+import { fixtureNodes } from './test-fixtures';
 
 const nodes: SprigNode[] = [
 	makeNode('a', 'A'),
@@ -93,18 +93,18 @@ describe('findDuplicateIds', () => {
 	});
 });
 
-describe('サンプルデータ', () => {
+describe('固定データ', () => {
 	test('複数の Node が定義されている', () => {
-		expect(sampleNodes.length).toBeGreaterThan(1);
+		expect(fixtureNodes.length).toBeGreaterThan(1);
 	});
 
 	test('ID と版に問題がない', () => {
-		expect(findSprigNodeProblems(sampleNodes)).toEqual([]);
+		expect(findSprigNodeProblems(fixtureNodes)).toEqual([]);
 	});
 
 	test('ID と版から取得できる', () => {
-		const lookup = createSprigNodeLookup(sampleNodes);
-		for (const node of sampleNodes) {
+		const lookup = createSprigNodeLookup(fixtureNodes);
+		for (const node of fixtureNodes) {
 			expect(lookup(node.id, node.version)).toEqual(node);
 		}
 	});

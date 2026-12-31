@@ -1,6 +1,11 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { site } from '#lib/site-data.ts';
 import { add, exclude, getComposition, narrow, siteUrl, type Outcome } from './composition-tools';
+
+vi.mock('#lib/site-data.ts', async () => {
+	const { fixtureSite } = await import('../src/lib/test-fixtures');
+	return { site: fixtureSite };
+});
 
 const base = 'http://example.test';
 const allIds = [...new Set(site.nodes.map((node) => node.id))];

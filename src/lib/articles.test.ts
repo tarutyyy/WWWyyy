@@ -1,5 +1,10 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { articles, getArticle, readArticle } from './articles';
+
+vi.mock('./site-data', async () => {
+	const { fixtureSite } = await import('./test-fixtures');
+	return { site: fixtureSite };
+});
 
 describe('articles', () => {
 	test('2 件以上の記事がある', () => {
@@ -40,9 +45,9 @@ describe('getArticle / readArticle', () => {
 	});
 
 	test('記事のタイトルと、読み順どおりの要素を返す', () => {
-		const article = readArticle('sample-article-1');
-		expect(article?.id).toBe('sample-article-1');
-		expect(article?.title).toBe('情報と記事');
+		const article = readArticle('fixture-article-1');
+		expect(article?.id).toBe('fixture-article-1');
+		expect(article?.title).toBe('固定の記事一');
 		expect(article?.items.length).toBe(2);
 	});
 });

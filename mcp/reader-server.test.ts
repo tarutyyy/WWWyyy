@@ -1,8 +1,13 @@
 import { createMcpHandler } from '@modelcontextprotocol/server';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { noteLimits, type AgentNote, type PaperState } from '#lib/paper-state.ts';
 import { site } from '#lib/site-data.ts';
 import { createReaderServer, recompose, type LivePaper } from './reader-server';
+
+vi.mock('#lib/site-data.ts', async () => {
+	const { fixtureSite } = await import('../src/lib/test-fixtures');
+	return { site: fixtureSite };
+});
 
 const base = 'https://example.test';
 const [first, second] = site.nodes;
