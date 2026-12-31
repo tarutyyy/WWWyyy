@@ -30,9 +30,17 @@ export function startTurn(root: Element): PageTurn {
 	let over = false;
 	page.dataset.turning = '';
 
+	// 読者を待たせない。押す、キーを打つ、スクロールしようとすると、すぐに組み上がる。
+	const inputs = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const;
+	const listening = new AbortController();
+	for (const type of inputs) {
+		addEventListener(type, cancel, { capture: true, passive: true, signal: listening.signal });
+	}
+
 	function cancel() {
 		if (over) return;
 		over = true;
+		listening.abort();
 		for (const animation of animations) animation.cancel();
 		for (const layer of layers) layer.remove();
 		delete page.dataset.turning;

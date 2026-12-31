@@ -86,3 +86,12 @@ test('動きを減らす設定のときは、組み変えずに移る', async ({
 	await expect(layers(page)).toHaveCount(0);
 	await context.close();
 });
+
+test('字が動いている間に押すと、すぐに組み上がる', async ({ page }) => {
+	await open(page, '/');
+	await page.getByRole('link', { name: title }).click();
+	await turning(page);
+	await page.keyboard.press('ArrowDown');
+	await expect(layers(page)).toHaveCount(0, { timeout: 500 });
+	await expect(page.locator('main')).toHaveCSS('visibility', 'visible');
+});
