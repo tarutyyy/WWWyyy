@@ -1,1 +1,32 @@
-[]
+[
+	{
+		"id": "tag-uguj8d4c",
+		"name": "自己紹介",
+		"aliases": [],
+		"nodeIds": ["node-pfbz1yvp", "node-wxg75u6j"]
+	},
+	{
+		"id": "tag-7ifh8xx9",
+		"name": "寄り合う情報",
+		"aliases": [],
+		"nodeIds": ["node-2a5zr74u", "node-317syis1"]
+	},
+	{
+		"id": "tag-0bdrgh78",
+		"name": "書くこと",
+		"aliases": [],
+		"nodeIds": ["node-lmseulkt", "node-317syis1"]
+	},
+	{
+		"id": "tag-nodr77oo",
+		"name": "AI",
+		"aliases": [],
+		"nodeIds": ["node-lmseulkt", "node-7xig5ohr"]
+	},
+	{
+		"id": "tag-zu7bl5f0",
+		"name": "好きに読む",
+		"aliases": [],
+		"nodeIds": ["node-2a5zr74u", "node-7xig5ohr"]
+	}
+]
