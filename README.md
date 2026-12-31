@@ -87,7 +87,7 @@ Chrome が `google-chrome-stable` として入っていない環境では、`pla
 
 | 場所                    | 中身                                                                                                      | 本番に出るか |
 | ----------------------- | --------------------------------------------------------------------------------------------------------- | ------------ |
-| `src/lib/data/content/` | 本物のデータ(Node・Edge・タグ・記事)。ID は `node-1` など                                                 | 出る         |
+| `src/lib/data/content/` | 本物のデータ(Node・Edge・タグ・記事)。ID は `node-k7m2q9xd` など                                          | 出る         |
 | `src/lib/data/sample/`  | サンプルデータ(試すための架空の Node・タグ・記事)。ID は `sample-node-1` など                             | 出ない       |
 | `.trial/`               | 試作用のデータ(`WWWYYY_WRITE_TO=trial` のときに著者の道具が書く。Git の管理外)。ID は `trial-node-1` など | 出ない       |
 

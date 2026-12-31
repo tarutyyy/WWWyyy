@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -132,10 +133,16 @@ function baseOf(store: Store) {
 	};
 }
 
-/** 既存の ID(`node-数字` など)の次の番号で、新しい ID を作る。 */
-function nextId(prefix: string, items: readonly { readonly id: string }[]): string {
-	const numbers = items.map((item) => Number(new RegExp(`^${prefix}-(\\d+)$`).exec(item.id)?.[1]));
-	return `${prefix}-${Math.max(0, ...numbers.filter((n) => !Number.isNaN(n))) + 1}`;
+const ID_CHARS = '0123456789abcdefghijklmnopqrstuvwxyz';
+
+/** 新しい ID(`node-k7m2q9xd` など)を作る。一意であることだけを保証し、順番の意味は持たせない。 */
+function newId(prefix: string, items: readonly { readonly id: string }[]): string {
+	const taken = new Set(items.map((item) => item.id));
+	for (;;) {
+		const suffix = Array.from({ length: 8 }, () => ID_CHARS[randomInt(ID_CHARS.length)]).join('');
+		const id = `${prefix}-${suffix}`;
+		if (!taken.has(id)) return id;
+	}
 }
 
 const timestamp = (now: () => Date) =>
@@ -169,7 +176,7 @@ export function createNode(body: string, options: WriteOptions = {}): Outcome<{ 
 	const base = baseOf(store);
 	const own = readNodes(store);
 	const node: SprigNode = {
-		id: nextId(`${store.idPrefix}node`, own),
+		id: newId(`${store.idPrefix}node`, own),
 		version: 1,
 		body: text,
 		author,
@@ -197,7 +204,7 @@ export function createEdge(
 	const base = baseOf(store);
 	const own = readEdges(store);
 	const edge: CombinationEdge = {
-		id: nextId(`${store.idPrefix}edge`, own),
+		id: newId(`${store.idPrefix}edge`, own),
 		version: 1,
 		tail: [...new Set(input.tail)],
 		head: [...new Set(input.head)],
@@ -245,7 +252,7 @@ export function setTag(
 	}
 
 	const tag: Tag = {
-		id: current?.id ?? nextId(`${store.idPrefix}tag`, own),
+		id: current?.id ?? newId(`${store.idPrefix}tag`, own),
 		name,
 		aliases: [...new Set(aliases ?? current?.aliases ?? [])],
 		nodeIds
@@ -351,7 +358,7 @@ export function createArticle(
 	const { store = defaultStore() } = options;
 	const own = readArrangements(store);
 	const others = [...baseOf(store).arrangements, ...own];
-	const built = buildArticle(nextId(`${store.idPrefix}article`, own), input, others, store);
+	const built = buildArticle(newId(`${store.idPrefix}article`, own), input, others, store);
 	if (!built.ok) return built;
 	writeFile(store.dir, ARRANGEMENTS_FILE, [...own, built.value.article]);
 	return built;

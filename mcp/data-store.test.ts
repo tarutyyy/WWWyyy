@@ -40,7 +40,7 @@ describe('createNode', () => {
 			ok: true,
 			value: {
 				node: {
-					id: 'trial-node-1',
+					id: expect.stringMatching(/^trial-node-[0-9a-z]{8}$/) as string,
 					version: 1,
 					body: '試しの考え。',
 					author: 'tester',
@@ -52,10 +52,12 @@ describe('createNode', () => {
 		expect(JSON.parse(readFileSync(join(dir, 'sprig-nodes.json'), 'utf-8'))).toHaveLength(1);
 	});
 
-	test('続けて作ると、ID が増え、先に作った Node は残る', () => {
+	test('続けて作ると、別の ID が付き、先に作った Node は残る', () => {
 		createNode('一つ目', { store });
 		createNode('二つ目', { store });
-		expect(readNodes(store).map((n) => n.id)).toEqual(['trial-node-1', 'trial-node-2']);
+		const ids = readNodes(store).map((n) => n.id);
+		expect(ids).toHaveLength(2);
+		expect(new Set(ids).size).toBe(2);
 	});
 
 	test('本文が空(空白だけ)だと、失敗し、何も書かない', () => {
@@ -98,7 +100,7 @@ describe('createEdge', () => {
 			ok: true,
 			value: {
 				edge: {
-					id: 'trial-edge-1',
+					id: expect.stringMatching(/^trial-edge-[0-9a-z]{8}$/) as string,
 					version: 1,
 					tail: ['sample-node-1'],
 					head: ['sample-node-3'],
@@ -159,7 +161,7 @@ describe('createArticle', () => {
 			ok: true,
 			value: {
 				article: {
-					id: 'trial-article-1',
+					id: expect.stringMatching(/^trial-article-[0-9a-z]{8}$/) as string,
 					title: '試しの記事',
 					subject: 'sample-node-1',
 					skeleton: {
@@ -255,14 +257,12 @@ describe('createArticle', () => {
 		expect(!outcome.ok && outcome.message).toContain('端点が、骨格の Node にありません');
 	});
 
-	test('続けて作ると、ID が増え、実データは変わらない', () => {
+	test('続けて作ると、別の ID が付き、実データは変わらない', () => {
 		const before = structuredClone(sampleArrangements);
 		createArticle({ title: '一', items: [{ nodeId: 'sample-node-1' }] }, { store });
 		createArticle({ title: '二', items: [{ nodeId: 'sample-node-1' }] }, { store });
-		expect(readArrangements(store).map((a) => a.id)).toEqual([
-			'trial-article-1',
-			'trial-article-2'
-		]);
+		const ids = readArrangements(store).map((a) => a.id);
+		expect(new Set(ids).size).toBe(2);
 		expect(sampleArrangements).toEqual(before);
 	});
 });
@@ -353,25 +353,27 @@ describe('本物のデータに書く', () => {
 		content = contentStore(dir);
 	});
 
-	test('ID には印が付かない(node-1、edge-1、article-1)', () => {
+	test('ID には置き場所の印が付かない', () => {
 		const a = createNode('本物の考え', { store: content });
 		const b = createNode('もう一つの考え', { store: content });
 		if (!a.ok || !b.ok) throw new Error('Node を作れなかった');
-		expect([a.value.node.id, b.value.node.id]).toEqual(['node-1', 'node-2']);
+		const nodeIds = [a.value.node.id, b.value.node.id];
+		for (const id of nodeIds) expect(id).toMatch(/^node-[0-9a-z]{8}$/);
 		const edge = createEdge(
-			{ tail: ['node-1'], head: ['node-2'], predicate: '帰結' },
+			{ tail: [nodeIds[0]], head: [nodeIds[1]], predicate: '帰結' },
 			{ store: content }
 		);
-		expect(edge.ok && edge.value.edge.id).toBe('edge-1');
+		if (!edge.ok) throw new Error(edge.message);
+		expect(edge.value.edge.id).toMatch(/^edge-[0-9a-z]{8}$/);
 		const article = createArticle(
 			{
 				title: '本物の記事',
-				items: [{ nodeId: 'node-1' }, { text: 'だから' }, { nodeId: 'node-2' }],
-				edgeIds: ['edge-1']
+				items: [{ nodeId: nodeIds[0] }, { text: 'だから' }, { nodeId: nodeIds[1] }],
+				edgeIds: [edge.value.edge.id]
 			},
 			{ store: content }
 		);
-		expect(article.ok && article.value.article.id).toBe('article-1');
+		expect(article.ok && article.value.article.id).toMatch(/^article-[0-9a-z]{8}$/);
 		expect(readArrangements(content)).toHaveLength(1);
 	});
 
@@ -393,13 +395,16 @@ describe('本物のデータに書く', () => {
 	});
 
 	test('本物のデータの記事を書き直せる。サンプルデータの記事は書き直せない', () => {
-		createNode('本物の考え', { store: content });
+		const node = createNode('本物の考え', { store: content });
+		if (!node.ok) throw new Error(node.message);
 		const made = createArticle(
-			{ title: '初稿', items: [{ nodeId: 'node-1' }] },
+			{ title: '初稿', items: [{ nodeId: node.value.node.id }] },
 			{ store: content }
 		);
 		if (!made.ok) throw new Error(made.message);
-		expect(updateArticle('article-1', { title: '改題' }, { store: content }).ok).toBe(true);
+		expect(updateArticle(made.value.article.id, { title: '改題' }, { store: content }).ok).toBe(
+			true
+		);
 		expect(readArrangements(content)[0].title).toBe('改題');
 		expect(updateArticle(sampleArrangements[0].id, { title: 'x' }, { store: content }).ok).toBe(
 			false
@@ -445,7 +450,7 @@ describe('setTag', () => {
 		setTag({ name: ' 場所 ', nodeIds: [second, second] }, { store: content });
 		expect(readTags(content)).toEqual([
 			{
-				id: expect.stringMatching(/^tag-\d+$/) as string,
+				id: expect.stringMatching(/^tag-[0-9a-z]{8}$/) as string,
 				name: '場所',
 				aliases: ['空間'],
 				nodeIds: [second]
