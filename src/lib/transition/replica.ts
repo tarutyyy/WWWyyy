@@ -330,20 +330,44 @@ export function settleAnimationLayer(layer: HTMLElement, glyphs: readonly Glyph[
 	const spans = [...layer.querySelectorAll<HTMLElement>('[data-glyph]')];
 	// 先にすべての幅を読んでから書き換える(読み書きを交互にすると、そのたびに組版をやり直すため)。
 	const widths = spans.map((span) => span.getBoundingClientRect().width);
-	let contextual = 0;
-	spans.forEach((span, index) => {
+	const suspects = spans.flatMap((span, index) => {
 		const glyph = glyphs[index];
-		if (glyph === undefined || Math.abs(widths[index] - glyph.width) < widthTolerance) return;
-		const { run } = glyph;
-		const left = glyph.x - run.x;
-		const right = run.width - left - glyph.width;
-		span.textContent = run.text;
-		span.style.left = `${run.x}px`;
+		if (glyph === undefined || Math.abs(widths[index] - glyph.width) < widthTolerance) return [];
+		span.textContent = glyph.run.text;
+		return [{ span, glyph, single: widths[index] }];
+	});
+
+	// 並び全体を置いた中で、その字がどこにあるかを測る。元の紙面は、両端揃えで字の間を広げていることがあるので、
+	// 元の座標の差は使えない。
+	const range = document.createRange();
+	const measured = suspects.map((suspect) => {
+		const { span, glyph } = suspect;
+		const text = span.firstChild!;
+		range.setStart(text, glyph.index);
+		range.setEnd(text, glyph.index + glyph.text.length);
+		const box = span.getBoundingClientRect();
+		const rect = range.getBoundingClientRect();
+		return {
+			...suspect,
+			left: rect.left - box.left,
+			right: box.right - rect.right,
+			width: rect.width
+		};
+	});
+
+	let contextual = 0;
+	for (const { span, glyph, single, left, right, width } of measured) {
+		// 並びの中でも 1 字だけのときと同じ幅なら、違いは両端揃えの広がりだけなので、1 字に戻す。
+		if (Math.abs(single - width) < widthTolerance) {
+			span.textContent = glyph.text;
+			continue;
+		}
+		span.style.left = `${glyph.x - left}px`;
 		// 横は、その字の送り幅で切り抜く。縦は、はみ出す墨(字面の外の部分)を切らないように、広めに取る。
 		span.style.clipPath = `inset(-1em ${right}px -1em ${left}px)`;
 		span.dataset.contextual = '';
 		contextual++;
-	});
+	}
 	return contextual;
 }
 
