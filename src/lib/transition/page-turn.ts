@@ -10,7 +10,7 @@ import { mountReplica } from './replica.ts';
  * どの紙面(トップ・記事・タグ・組み替え)も、同じ決まりで組み変える。紙面の種類や字の数で、動きを変えない。
  * 字は、どれだけ遠い席にも気づく。字の多い紙面では、歩く字の数を `crowd` までに抑える。
  */
-const manner = { autonomous: true, resize: true, reach: Infinity, crowd: 80 };
+const manner = { autonomous: true, resize: true, reach: Infinity, share: 1, crowd: 80 };
 
 export interface PageTurn {
 	/** まだ終わっていないか。 */
@@ -24,12 +24,14 @@ export interface PageTurn {
 export interface TurnOptions {
 	/** 読者が押した要素。この中の題名の字は、必ず歩く。 */
 	readonly pressed?: Element;
+	/** 変わらない行を、行ごと送るか。同じ紙面の中の組み替えだけで使う(ページを移るときは、どの字も 1 字ずつ動く)。 */
+	readonly keep?: boolean;
 }
 
 export function startTurn(root: Element, options: TurnOptions = {}): PageTurn {
 	const page = document.documentElement;
 	const from = mountReplica(root, document.body, { fixtures: true });
-	const { pressed } = options;
+	const { pressed, keep = false } = options;
 	const scrolledFrom = window.scrollY;
 	const layers = [from.layer];
 	let animations: Animation[] = [];
@@ -67,7 +69,8 @@ export function startTurn(root: Element, options: TurnOptions = {}): PageTurn {
 			const glyphs = from.glyphs.map((glyph) => ({ ...glyph, y: glyph.y + shift }));
 			animations = assemble({ layer: from.layer, glyphs }, to, {
 				...manner,
-				pressed
+				pressed,
+				keep
 			}).animations;
 			// 途中で取り消すと、`finished` は失敗になる。それは異常ではない。
 			await Promise.allSettled(animations.map((animation) => animation.finished));

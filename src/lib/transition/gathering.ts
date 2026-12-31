@@ -2,24 +2,15 @@
 //
 // 旧の紙面の字が、新の紙面へ組み変わる動きの全体。決め方は、著者が見比べて選んだもの(2026-12-23)を初期値にしている。
 // 1. どの字が動くかを、文章の意味ではなく、字の都合で決める(`flock.ts` の `awaken`)。
-// 2. 字は、それぞれ違う時に目を覚まし、自分の席へ歩く(`walk`)。見出しの字は、行の上と下に分かれて入れ替わる(`exchange`)。
-// 3. 行へ歩いてくる字がそろったら、その行の残りの字を、1 字ずつ高速に出す。ほかの行は待たない。
+// 2. 本物のページ(`autonomous`)では、字は周りを見て自分で動き出し、まっすぐ席へ移る(`settle.ts`)。残りの字は、その場に現れる。
+//    試作では、それぞれ違う時に目を覚まし、ほかの字を避けながら席へ歩く(`walk`)。
 // 動く範囲は、画面に見えている所だけ。見えていない所は、始めた瞬間に組み上がる。
-import { awaken, chance, roam, stir, walk, type Point } from './flock.ts';
+import { awaken, walk, type Point } from './flock.ts';
 import { glyphKey, planUnits } from './match.ts';
 import type { Glyph, Replica } from './replica.ts';
 import { pairSame, type MarkedGlyph } from './same.ts';
-import {
-	composeRow,
-	exchange,
-	follow,
-	gather,
-	insertTime,
-	loosen,
-	makeRoom,
-	tightenTime,
-	type ComposedRow
-} from './typeset.ts';
+import { fill, settle } from './settle.ts';
+import { exchange, follow, gather, makeRoom } from './typeset.ts';
 
 const blockSelector = 'h1, h2, h3, p, ul, ol, blockquote';
 const headingSelector = 'h1, h2, h3';
@@ -42,15 +33,18 @@ export interface GatheringOptions {
 	/** 大きさの違う字どうしも、同じ字と見なすか。歩きながら、席の大きさになる。 */
 	readonly resize: boolean;
 	/**
-	 * 字が、自分たちでひとりでに組み変わるか。周りの動きに気づいて動き出し、自分の道を歩き(`roam`)、
-	 * 活字のように行へ入る。残りの字も行へ差し込まれ、そろった行から、字間を締めて固める(`composeRow`)。
-	 * 見出しも、ほかの字と同じように組む。
+	 * 本物のページの組み変え。歩く字は、周りを見て自分で動き出し、まっすぐ席へ移る(`settle.ts`)。
+	 * 残りの字は、行の中で先に着いた字の隣から、その場に現れる。見出しも、ほかの字と同じように組む。
 	 */
 	readonly autonomous: boolean;
 	/** 歩く字の数の上限。超えるときは、`share` を下げる(字の多い紙面が、やかましくならないように)。 */
 	readonly crowd: number;
 	/** 読者が押した要素。この中の印(`data-same`)の付いた字は、必ず歩く。 */
 	readonly pressed?: Element;
+	/** 必ず歩く字の組 `[旧の番号, 新の番号]`。書かなければ、印から決める(`same.ts`)。 */
+	readonly forced?: readonly (readonly [number, number])[];
+	/** 変わらない行を、行ごと送るか(書かなければ送る)。 */
+	readonly keep?: boolean;
 	/** 集まり方の種。書かなければ、毎回違う集まり方をする。 */
 	readonly seed?: number;
 	/** 動く字を、字の都合ではなく、この印で決める(比べるため)。 */
@@ -85,16 +79,16 @@ function marked(glyphs: readonly Glyph[], pressed?: Element): MarkedGlyph[] {
 /** 線が縮む時間と、広がる時間(ミリ秒)。 */
 const shrinkTime = 340;
 const spreadTime = 360;
-/** 最初の行を組み始める時刻と、次の行までの間(行が多いときは、`composeSpan` に収まるように詰める)(ミリ秒)。 */
-const composeStart = 480;
-const rowInterval = 60;
-const composeSpan = 720;
+/** 新しい字が現れ始める時刻と、1 字が現れる時間(ミリ秒)。 */
+const bornStart = 260;
+const bornTime = 220;
+/** 下の字を待たない線(罫線、入力欄の枠)を引き始める時刻(ミリ秒)。 */
+const lineDelay = 280;
+/** 使わない字が消える時間(ミリ秒)。 */
+const leaveTime = 220;
 /** 変わらない行を、行ごと送り始める時刻と、送る時間(ミリ秒)。使わない字が消えてから送る。 */
 const feedStart = 300;
 const feedTime = 460;
-/** 差し込みと締めの緩急。すっと入って、ぴたりと止まる(跳ねない)。 */
-const press = 'cubic-bezier(0.2, 0.7, 0.2, 1)';
-
 export interface Gathering {
 	readonly animations: Animation[];
 	/** 歩いた字、消えた字、生まれた字の数。 */
@@ -207,14 +201,17 @@ export function assemble(
 	const bottom = top + window.innerHeight;
 
 	// 必ず歩く字。数の上限(`crowd`)で間引かず、ほかの字の席の取り合いにも、入れない
-	const forced = autonomous ? pairSame(marked(from.glyphs, rest.pressed), marked(to.glyphs)) : [];
+	const forced =
+		rest.forced ??
+		(autonomous ? pairSame(marked(from.glyphs, rest.pressed), marked(to.glyphs)) : []);
 	const forcedFrom = new Set(forced.map(([i]) => i));
 	const forcedTo = new Set(forced.map(([, j]) => j));
 
 	/** 旧の字と、同じ行のまま送られる新の字の番号。 */
-	const kept = autonomous
-		? keepRows(from.glyphs, to.glyphs, { top, bottom })
-		: new Map<number, number>();
+	const kept =
+		autonomous && rest.keep !== false
+			? keepRows(from.glyphs, to.glyphs, { top, bottom })
+			: new Map<number, number>();
 	for (const [i, j] of kept) if (forcedFrom.has(i) || forcedTo.has(j)) kept.delete(i);
 	const keptSeats = new Set(kept.values());
 
@@ -292,21 +289,12 @@ export function assemble(
 		row.seats.forEach((seat, n) => (seats[seat] = { x: places[n], y: row.y }));
 	}
 
-	/** 行を締める基準の位置。中央揃えの行は中央、ほかは行頭。 */
-	const anchorOf = (row: Row) => {
-		const first = to.glyphs[row.members[0]];
-		const last = to.glyphs[row.members[row.members.length - 1]];
-		return getComputedStyle(first.run.element).textAlign === 'center'
-			? (first.x + last.x + last.width) / 2
-			: first.x;
-	};
-	if (autonomous)
-		bodyPairs.forEach(([, j], seat) => {
-			// 字は、行のすぐ下まで歩き、そこから行の空きへ、まっすぐ入る
-			const { x, y, height } = to.glyphs[j];
-			seats[seat] = { x: loosen(x, anchorOf(rowOf[j])), y: y + height * 0.6 };
-		});
-
+	// 画面の中で組み直す行を、上から順に並べる。新しい字は、この順に現れ始める
+	const inView = autonomous
+		? rows
+				.filter((row) => visible(row.y) && !row.members.every((j) => keptSeats.has(j)))
+				.sort((a, b) => a.y - b.y)
+		: [];
 	const walkers = bodyPairs.map(([i]) => {
 		const glyph = from.glyphs[i];
 		return {
@@ -317,23 +305,16 @@ export function assemble(
 			height: glyph.height
 		};
 	});
-	/** 旧の字ごとの、目を覚ます時刻。去る字も、歩く字も、同じ気配に気づく。見えていない字は、待たない。 */
-	const wakes = from.glyphs.map(() => 0);
-	if (autonomous) {
-		const seen = from.glyphs.flatMap((glyph, i) => (visible(glyph.y) ? [i] : []));
-		stir(
-			seen.map((i) => from.glyphs[i]),
-			seed
-		).forEach((wake, k) => (wakes[seen[k]] = wake));
-	}
-	const flock = autonomous
-		? roam(
-				walkers,
-				seats,
-				bodyPairs.map(([i]) => wakes[i]),
-				seed
-			)
-		: walk(walkers, seats, { speed, avoid, seed });
+	// 最初に動くのは、読者が押した字。押していなければ、必ず歩く字(サイト名など)。
+	// 活字棚からの登場(`rest.forced`)では、どの字にも触れていないので、それぞれの都合で動き出す
+	const pressedSeats = bodyPairs.flatMap(([i], k) =>
+		rest.pressed?.contains(from.glyphs[i].run.same?.element ?? null) ? [k] : []
+	);
+	const touched = pressedSeats.length
+		? pressedSeats
+		: bodyPairs.flatMap(([i], k) => (!rest.forced && forcedFrom.has(i) ? [k] : []));
+	const local = autonomous ? settle(walkers, seats, touched) : undefined;
+	const flock = local ?? walk(walkers, seats, { speed, avoid, seed });
 	const title = exchange(
 		titlePairs.map(([i, j]) => ({
 			from: from.glyphs[i],
@@ -399,53 +380,21 @@ export function assemble(
 		}
 	}
 
-	/** 新の字ごとの、その字がいる行の組み方と、行の中での番号。 */
-	const composed: { row: ComposedRow; n: number }[] = [];
-	/** 旧の字ごとの、席に入り終える時刻。 */
-	const inserted: number[] = [];
-	if (autonomous) {
-		const inView = rows
-			.filter((row) => visible(row.y) && !row.members.every((j) => keptSeats.has(j)))
-			.sort((a, b) => a.y - b.y);
-		const interval = Math.min(rowInterval, composeSpan / Math.max(1, inView.length));
-		const seatOf = new Map(bodyPairs.map(([, j], seat) => [j, seat]));
-		rows.forEach((row) => {
-			const rank = inView.indexOf(row);
-			if (rank < 0 && row.seats.length === 0) return;
-			const arrivals = row.members.map((j) => {
-				const seat = seatOf.get(j);
-				return seat === undefined ? undefined : flock.arrivals[seat];
-			});
-			const done = composeRow(
-				row.members.map((j) => toGlyphs[j].x),
-				arrivals,
-				row.members.map((j) => chance(j, seed + 43)),
-				anchorOf(row),
-				composeStart + Math.max(0, rank) * interval + 90 * chance(rank + 1, seed + 44)
-			);
+	/** 新の字の run ごとの、下線を引き始める時刻。字が集まる途中から引く。 */
+	const drawn = new Map<Glyph['run'], number>();
+	if (local) {
+		// 行の中では、落ち着いた字の隣から現れる。下線は、その下の字がそろったら引く
+		const arrivalOf = new Map(bodyPairs.map(([, j], k) => [j, local.arrivals[k]]));
+		let above = bornStart;
+		for (const row of inView) {
+			const settled = row.members.map((j) => arrivalOf.get(j));
+			const times = fill(settled, above);
 			row.members.forEach((j, n) => {
-				composed[j] = { row: done, n };
-				if (!seated[j] && rank >= 0) births[j] = done.at[n];
+				if (!seated[j]) births[j] = times[n];
+				const { run } = to.glyphs[j];
+				drawn.set(run, Math.max(drawn.get(run) ?? 0, times[n]));
 			});
-		});
-		for (const [i, j] of bodyPairs) {
-			const { row, n } = composed[j];
-			const { x, y } = toGlyphs[j];
-			const track = tracks[i];
-			const from = track[track.length - 1];
-			inserted[i] = from.t + insertTime;
-			track.push(...follow([from, { x: row.loose[n], y }], from.t, insertTime).slice(1));
-			track.push({ t: row.lock, x: row.loose[n], y });
-			track.push(
-				...follow(
-					[
-						{ x: row.loose[n], y },
-						{ x, y }
-					],
-					row.lock,
-					tightenTime
-				).slice(1)
-			);
+			above = Math.min(...times) + 40;
 		}
 	}
 
@@ -460,11 +409,18 @@ export function assemble(
 		const track = tracks[i];
 		if (track === undefined) {
 			if (autonomous) release(span, from.glyphs[i]);
+			const { x, y } = from.glyphs[i];
+			const noticed = local
+				? Math.min(
+						450,
+						...walkers.map((w, k) => local.starts[k] + Math.hypot(w.x - x, w.y - y) * 0.9)
+					)
+				: 0;
 			animations.push(
 				autonomous
 					? span.animate([{ opacity: 1 }, { opacity: 0 }], {
-							delay: wakes[i] * 0.7,
-							duration: 160 + 120 * chance(i, seed + 33),
+							delay: noticed,
+							duration: leaveTime,
 							easing: 'ease-in',
 							fill: 'both'
 						})
@@ -474,14 +430,15 @@ export function assemble(
 		}
 		const glyph = from.glyphs[i];
 		if (resize) release(span, glyph);
-		// 歩き出してから着くまでに、少しずつ席の大きさになる。字の左上を基準にする
-		// (前後の字に合わせて切り抜いた字は、要素の左端が並びの左端なので、その分をずらす)
 		const [first, second] = track;
 		const start =
 			second !== undefined && second.x === first.x && second.y === first.y ? second.t : first.t;
-		const walking = Math.max(1, (inserted[i] ?? track[track.length - 1].t) - start);
+		const walking = Math.max(1, track[track.length - 1].t - start);
 		const sizeAt = (t: number) =>
 			1 + (scales[i] - 1) * Math.min(1, Math.max(0, (t - start) / walking));
+
+		// 歩き出してから着くまでに、少しずつ席の大きさになる。字の左上を基準にする
+		// (前後の字に合わせて切り抜いた字は、要素の左端が並びの左端なので、その分をずらす)
 		if (scales[i] !== 1)
 			span.style.transformOrigin = `${span.dataset.contextual === undefined ? 0 : glyph.x - glyph.run.x}px 0`;
 		const frames: Keyframe[] = track.map(({ t, x, y }) => ({
@@ -515,23 +472,15 @@ export function assemble(
 			);
 			return;
 		}
-		release(span, to.glyphs[j]);
-		// ベースラインに沿って、行へ差し込まれる。行がそろうと、締まって固まる
-		const { row, n } = composed[j];
-		const drift = row.loose[n] - to.glyphs[j].x;
-		const duration = row.lock + tightenTime - at;
-		end = Math.max(end, at + duration);
-		const slid = (x: number) => `translate(${x}px, 0)`;
+		// その場に、そのまま現れる。位置は動かさない
+		end = Math.max(end, at + bornTime);
 		animations.push(
-			span.animate(
-				[
-					{ opacity: 0, transform: slid(drift + to.glyphs[j].width * 0.5), easing: press },
-					{ opacity: 1, transform: slid(drift), offset: insertTime / duration },
-					{ opacity: 1, transform: slid(drift), offset: (row.lock - at) / duration, easing: press },
-					{ opacity: 1, transform: slid(0) }
-				],
-				{ delay: at, duration, fill: 'both' }
-			)
+			span.animate([{ opacity: 0 }, { opacity: 1 }], {
+				delay: at,
+				duration: bornTime,
+				easing: 'ease-out',
+				fill: 'both'
+			})
 		);
 	});
 	const lines = (layer: HTMLElement, selector: string) => [
@@ -554,15 +503,10 @@ export function assemble(
 	}
 	for (const line of oldLines)
 		animations.push(autonomous && !gone.has(line) ? shrink(line, 0) : line.animate(hidden, whole));
-	// 下線は、行が固まってから引く(`autonomous`)。そうでなければ、最後に引く
+	// 下線は、字が集まる途中から引く(`autonomous`)。そうでなければ、最後に引く
 	const underlined = [...new Set(to.glyphs.map((glyph) => glyph.run))].filter(
 		(run) => run.decoration !== null
 	);
-	const ready = new Map<Glyph['run'], number>();
-	composed.forEach(({ row }, j) => {
-		const { run } = to.glyphs[j];
-		ready.set(run, Math.max(ready.get(run) ?? 0, row.lock + tightenTime * 0.6));
-	});
 	const finish = end;
 	lines(to.layer, '[data-decoration]').forEach((line, n) => {
 		if (!autonomous) {
@@ -576,14 +520,16 @@ export function assemble(
 			return;
 		}
 		if (stays.has(line)) return;
-		const delay = ready.get(underlined[n]) ?? 0;
+		const delay = drawn.get(underlined[n]) ?? lineDelay;
 		end = Math.max(end, delay + spreadTime);
 		animations.push(spread(line, delay));
 	});
-	// 罫線と枠は、旧の線が縮みきってから引く(字でないものは、`fixtures` を付けた複製にだけある)
-	lines(to.layer, '[data-fixture]').forEach((line, n) => {
-		if (!stays.has(line)) animations.push(spread(line, shrinkTime + 260 * chance(n, seed + 63)));
-	});
+	// 罫線と枠も、同じように引く(字でないものは、`fixtures` を付けた複製にだけある)
+	for (const line of lines(to.layer, '[data-fixture]')) {
+		if (stays.has(line)) continue;
+		end = Math.max(end, lineDelay + spreadTime);
+		animations.push(spread(line, lineDelay));
+	}
 
 	return {
 		animations,

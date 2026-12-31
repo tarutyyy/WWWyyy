@@ -33,7 +33,7 @@
 	function turnSheet(change: () => void) {
 		// すでに組み変わっている途中なら、その動きに任せる
 		if (turn?.running || still() || sheet === undefined) return change();
-		const current = startTurn(sheet);
+		const current = startTurn(sheet, { keep: true });
 		turn = current;
 		change();
 		void tick().then(() => arrive(current));
@@ -54,7 +54,9 @@
 		if (still() || sheet === undefined) return;
 		const target = navigation.type === 'link' ? navigation.event.target : null;
 		const pressed = target instanceof Element ? (target.closest('a') ?? undefined) : undefined;
-		const current = startTurn(sheet, { pressed });
+		// 同じ紙面の組み替え(URL の `?n=` が変わる)では、変わらない行を行ごと送る
+		const keep = from.url.pathname === to.url.pathname;
+		const current = startTurn(sheet, { pressed, keep });
 		turn = current;
 		// 移動が取りやめになったり、失敗したりしたら、元に戻す
 		navigation.complete.catch(() => current.cancel());
