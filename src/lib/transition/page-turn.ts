@@ -4,7 +4,7 @@
 // 2. `arrive`: 新の紙面の複製を作り、字が自分たちで組み変わる(`gathering.ts`)。
 // 3. 組み上がるか、`cancel` を呼ぶと、複製を外し、本物の紙面を見せる。
 import { assemble } from './gathering.ts';
-import { mountReplica } from './replica.ts';
+import { mountReplica, type Replica } from './replica.ts';
 
 /**
  * どの紙面(トップ・記事・タグ・組み替え)も、同じ決まりで組み変える。紙面の種類や字の数で、動きを変えない。
@@ -22,16 +22,22 @@ export interface PageTurn {
 }
 
 export interface TurnOptions {
+	/** 旧の紙面の代わりにする複製(活字棚。`intro.ts`)。書かなければ、`root` の今の紙面を写す。 */
+	readonly from?: Replica;
 	/** 読者が押した要素。この中の題名の字は、必ず歩く。 */
 	readonly pressed?: Element;
 	/** 変わらない行を、行ごと送るか。同じ紙面の中の組み替えだけで使う(ページを移るときは、どの字も 1 字ずつ動く)。 */
 	readonly keep?: boolean;
+	/** 必ず歩く字の組(`gathering.ts`)。 */
+	readonly forced?: readonly (readonly [number, number])[];
+	/** 動き出すまで、旧の紙面を見せておく時間(ミリ秒)。 */
+	readonly wait?: number;
 }
 
 export function startTurn(root: Element, options: TurnOptions = {}): PageTurn {
 	const page = document.documentElement;
-	const from = mountReplica(root, document.body, { fixtures: true });
-	const { pressed, keep = false } = options;
+	const from = options.from ?? mountReplica(root, document.body, { fixtures: true });
+	const { pressed, forced, keep = false, wait = 0 } = options;
 	const scrolledFrom = window.scrollY;
 	const layers = [from.layer];
 	let animations: Animation[] = [];
@@ -73,8 +79,12 @@ export function startTurn(root: Element, options: TurnOptions = {}): PageTurn {
 			animations = assemble({ layer: from.layer, glyphs }, to, {
 				...manner,
 				pressed,
+				forced,
 				keep
 			}).animations;
+			if (wait > 0)
+				for (const { effect } of animations)
+					effect?.updateTiming({ delay: (effect.getTiming().delay ?? 0) + wait });
 			// 途中で取り消すと、`finished` は失敗になる。それは異常ではない。
 			await Promise.allSettled(animations.map((animation) => animation.finished));
 		} finally {

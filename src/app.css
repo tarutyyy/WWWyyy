@@ -111,3 +111,8 @@ samp {
 		transition: none;
 	}
 }
+
+/* 活字棚からの登場の前に、組み上がった紙面が一瞬見えないように隠す(印は `static/intro.js` が付ける)。 */
+html[data-intro] [data-sheet] {
+	visibility: hidden;
+}

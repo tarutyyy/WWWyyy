@@ -1,12 +1,14 @@
 <script lang="ts">
 	import '../app.css';
-	import { tick } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { AgentNotes, setAgentNotes } from '#lib/agent-notes.svelte.ts';
 	import favicon from '#lib/assets/favicon.svg';
 	import AgentLink from '#lib/components/AgentLink.svelte';
+	import { allPins, lookupNode } from '#lib/compose.ts';
+	import { startIntro } from '#lib/transition/intro.ts';
 	import { startTurn, type PageTurn } from '#lib/transition/page-turn.ts';
 	import { setTurnSheet } from '#lib/transition/turn-context.ts';
 	import type { LayoutProps } from './$types';
@@ -43,6 +45,26 @@
 		if (sheet === undefined) void tick().then(() => turnSheet(change));
 		else turnSheet(change);
 	});
+
+	// トップを直接開いたときは、活字棚から組み上がる。`static/intro.js` が、描かれる前に紙面を隠して、印を付けている。
+	onMount(() => {
+		void playIntro();
+	});
+
+	async function playIntro() {
+		const html = document.documentElement;
+		if (html.dataset.intro === undefined) return;
+		// AI Agent の欄が現れ、書体が読み込まれるのを待つ(長くは待たない)
+		await tick();
+		await Promise.race([document.fonts.ready, new Promise((resolve) => setTimeout(resolve, 500))]);
+		// 待つ間に、読者が何かを押したら、そのまま見せる
+		if (html.dataset.intro === undefined || sheet === undefined) return;
+		// 棚に足す字は、サイトの考えの本文から取る
+		const spare = allPins.map(({ id, version }) => lookupNode(id, version)?.body ?? '').join('');
+		turn = startIntro(sheet, spare);
+		delete html.dataset.intro;
+		arrive(turn);
+	}
 
 	// ページを移ると、紙面の字が、次の紙面へ組み変わる(`docs/concept.md` の「世界観: 連続する空間」)。
 	onNavigate((navigation) => {

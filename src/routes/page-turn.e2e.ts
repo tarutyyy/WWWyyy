@@ -203,3 +203,68 @@ for (const size of [
 		await settled(page);
 	});
 }
+
+test.describe('活字棚からの登場', () => {
+	/** 紙面が最初に現れたとき、隠れていたかを記録する。 */
+	const watch = (page: Page) =>
+		page.addInitScript(() => {
+			new MutationObserver((_, observer) => {
+				const main = document.querySelector('main');
+				if (main === null) return;
+				observer.disconnect();
+				document.addEventListener('DOMContentLoaded', () => {
+					document.body.dataset.first = getComputedStyle(main).visibility;
+				});
+			}).observe(document, { childList: true, subtree: true });
+		});
+
+	test('トップを直接開くと、紙面を一瞬も見せずに、並んだ字から組み上がる', async ({ page }) => {
+		await watch(page);
+		await page.goto('/');
+		await expect(page.locator('body')).toHaveAttribute('data-first', 'hidden');
+		await expect(layers(page)).toHaveCount(2);
+		await settled(page);
+	});
+
+	test('キーを打つと、すぐに組み上がる', async ({ page }) => {
+		await page.goto('/');
+		await expect(layers(page)).toHaveCount(2);
+		await page.keyboard.press('ArrowDown');
+		await expect(layers(page)).toHaveCount(0, { timeout: 500 });
+		await expect(page.locator('main')).toHaveCSS('visibility', 'visible');
+	});
+
+	test('記事を直接開いたときは、動かない', async ({ page }) => {
+		await open(page, '/articles/article-1');
+		await expect(page.locator('html')).not.toHaveAttribute('data-intro');
+		await expect(layers(page)).toHaveCount(0);
+		await expect(page.locator('main')).toHaveCSS('visibility', 'visible');
+	});
+
+	test('動きを減らす設定のときは、はじめから見せる', async ({ browser }) => {
+		const context = await browser.newContext({ reducedMotion: 'reduce' });
+		const page = await context.newPage();
+		await watch(page);
+		await page.goto('/');
+		await expect(page.locator('body')).toHaveAttribute('data-first', 'visible');
+		await open(page, '/');
+		await expect(layers(page)).toHaveCount(0);
+		await context.close();
+	});
+
+	test('JavaScript がなくても、読める', async ({ browser }) => {
+		const context = await browser.newContext({ javaScriptEnabled: false });
+		const page = await context.newPage();
+		await page.goto('/');
+		await expect(page.getByRole('heading', { level: 1, name: 'WWWyyy' })).toBeVisible();
+		await context.close();
+	});
+
+	test('アプリが動き出さなくても、紙面は現れる', async ({ page }) => {
+		await page.route('**/_app/immutable/**/*.js', (route) => route.abort());
+		await page.goto('/');
+		await expect(page.getByRole('heading', { level: 1, name: 'WWWyyy' })).toBeVisible({
+			timeout: 5000
+		});
+	});
+});

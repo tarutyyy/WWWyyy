@@ -37,6 +37,12 @@ export default defineConfig(
 		}
 	},
 	{
+		// ブラウザがそのまま読む JavaScript(`static/`)は、TypeScript のプロジェクトに入っていないので、型を使う規則を外す。
+		files: ['static/**/*.js'],
+		extends: [ts.configs.disableTypeChecked],
+		languageOptions: { parserOptions: { projectService: false } }
+	},
+	{
 		// Override or add rule settings here, such as:
 		// 'svelte/button-has-type': 'error'
 		rules: {}
