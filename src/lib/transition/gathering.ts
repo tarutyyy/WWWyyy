@@ -118,23 +118,31 @@ function release(span: HTMLElement, glyph: Glyph) {
 	delete span.dataset.contextual;
 }
 
-/** 線(下線、罫線、入力欄の枠)が、真ん中へ向かって横に縮み、消える。 */
-const shrink = (line: HTMLElement, delay: number) =>
-	line.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], {
+/** 線(下線、罫線、入力欄の枠)が、左から右へ抜けて消える(右端を基準に縮む)。 */
+const shrink = (line: HTMLElement, delay: number) => {
+	line.style.transformOrigin = '100% 50%';
+	return line.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], {
 		delay,
 		duration: shrinkTime,
 		easing: 'ease-in-out',
 		fill: 'both'
 	});
+};
 
-/** 線が、真ん中から横に広がり、現れる。 */
-const spread = (line: HTMLElement, delay: number) =>
-	line.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], {
+/** 線が、左から右へ引かれて現れる(左端を基準に広がる)。 */
+const spread = (line: HTMLElement, delay: number) => {
+	line.style.transformOrigin = '0 50%';
+	return line.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], {
 		delay,
 		duration: spreadTime,
 		easing: 'ease-out',
 		fill: 'both'
 	});
+};
+
+/** 2 本の線が、同じ位置に、同じ長さであるか。 */
+const samePlace = (a: DOMRect, b: DOMRect) =>
+	Math.abs(a.left - b.left) < 1 && Math.abs(a.top - b.top) < 1 && Math.abs(a.width - b.width) < 1;
 
 /**
  * 旧と新で、字も字間も同じ行を探し、字の番号を対にする。並びの順は変えない(入れ替わった行は、組み直す)。
@@ -529,11 +537,23 @@ export function assemble(
 	const lines = (layer: HTMLElement, selector: string) => [
 		...layer.querySelectorAll<HTMLElement>(selector)
 	];
-	lines(from.layer, '[data-decoration], [data-fixture]').forEach((line, n) =>
-		animations.push(
-			autonomous ? shrink(line, 200 * chance(n, seed + 61)) : line.animate(hidden, whole)
-		)
-	);
+	const oldLines = lines(from.layer, '[data-decoration], [data-fixture]');
+	const newLines = lines(to.layer, '[data-decoration], [data-fixture]');
+	// 場所の変わらない線は、引き直さない。旧の線を消し、新の線を、はじめから見せる
+	const stays = new Set<HTMLElement>();
+	const gone = new Set<HTMLElement>();
+	if (autonomous) {
+		const places = oldLines.map((line) => line.getBoundingClientRect());
+		for (const line of newLines) {
+			const place = line.getBoundingClientRect();
+			const k = places.findIndex((old, k) => !gone.has(oldLines[k]) && samePlace(old, place));
+			if (k < 0) continue;
+			stays.add(line);
+			gone.add(oldLines[k]);
+		}
+	}
+	for (const line of oldLines)
+		animations.push(autonomous && !gone.has(line) ? shrink(line, 0) : line.animate(hidden, whole));
 	// 下線は、行が固まってから引く(`autonomous`)。そうでなければ、最後に引く
 	const underlined = [...new Set(to.glyphs.map((glyph) => glyph.run))].filter(
 		(run) => run.decoration !== null
@@ -555,14 +575,15 @@ export function assemble(
 			);
 			return;
 		}
+		if (stays.has(line)) return;
 		const delay = ready.get(underlined[n]) ?? 0;
 		end = Math.max(end, delay + spreadTime);
 		animations.push(spread(line, delay));
 	});
-	// 罫線と枠は、旧の線が縮みきってから広がる(字でないものは、`fixtures` を付けた複製にだけある)
-	lines(to.layer, '[data-fixture]').forEach((line, n) =>
-		animations.push(spread(line, shrinkTime + 260 * chance(n, seed + 63)))
-	);
+	// 罫線と枠は、旧の線が縮みきってから引く(字でないものは、`fixtures` を付けた複製にだけある)
+	lines(to.layer, '[data-fixture]').forEach((line, n) => {
+		if (!stays.has(line)) animations.push(spread(line, shrinkTime + 260 * chance(n, seed + 63)));
+	});
 
 	return {
 		animations,

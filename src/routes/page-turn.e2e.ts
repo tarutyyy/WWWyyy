@@ -106,3 +106,23 @@ test('字が動いている間に押すと、すぐに組み上がる', async ({
 	await expect(layers(page)).toHaveCount(0, { timeout: 500 });
 	await expect(page.locator('main')).toHaveCSS('visibility', 'visible');
 });
+
+test('線は、左から右へ抜けて消え、左から右へ引かれて現れる', async ({ page }) => {
+	await open(page, '/');
+	await page.getByRole('link', { name: title }).click();
+	await expect(layers(page)).toHaveCount(2);
+	const origins = await page.evaluate(() => {
+		const animations = document.getAnimations();
+		for (const animation of animations) animation.pause();
+		return animations.flatMap(({ effect }) => {
+			if (!(effect instanceof KeyframeEffect)) return [];
+			const first = String(effect.getKeyframes()[0].transform ?? '');
+			const line = effect.target as HTMLElement;
+			if (!first.startsWith('scaleX')) return [];
+			const x = parseFloat(getComputedStyle(line).transformOrigin);
+			const edge = x === 0 ? '左端' : Math.abs(x - line.offsetWidth) < 1 ? '右端' : `${x}px`;
+			return [`${first === 'scaleX(1)' ? '消える' : '現れる'}:${edge}`];
+		});
+	});
+	expect([...new Set(origins)].sort()).toEqual(['消える:右端', '現れる:左端'].sort());
+});
