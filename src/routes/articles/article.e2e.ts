@@ -24,9 +24,9 @@ test('記事の本文は、構成どおりの順序で表示される', async ({
 	}
 });
 
-test('記事の一覧では、今読んでいる記事が現在位置として示される', async ({ page }) => {
+test('紙面の終わりの目次では、今読んでいる記事だけが現在位置として示される', async ({ page }) => {
 	await page.goto(`/articles/${first.id}`);
-	const nav = page.getByRole('navigation', { name: '記事の一覧' });
+	const nav = page.getByRole('navigation', { name: '目次' });
 	await expect(nav.getByRole('link', { name: first.title })).toHaveAttribute(
 		'aria-current',
 		'page'
@@ -35,7 +35,7 @@ test('記事の一覧では、今読んでいる記事が現在位置として�
 
 test('記事からトップページへ戻れる', async ({ page }) => {
 	await page.goto(`/articles/${first.id}`);
-	await page.getByRole('link', { name: 'トップページ' }).click();
+	await page.locator('footer').getByRole('link', { name: 'WWWyyy' }).click();
 	await expect(page).toHaveURL('/');
 	await expect(page.getByRole('heading', { level: 1, name: 'WWWyyy' })).toBeVisible();
 });
@@ -47,7 +47,12 @@ test('存在しない記事は 404 になる', async ({ page }) => {
 
 test('スマートフォンの幅でも、横にはみ出さない', async ({ page }) => {
 	await page.setViewportSize({ width: 375, height: 812 });
-	for (const path of ['/', ...articles.map((article) => `/articles/${article.id}`)]) {
+	for (const path of [
+		'/',
+		'/tags',
+		'/compose',
+		...articles.map((article) => `/articles/${article.id}`)
+	]) {
 		await page.goto(path);
 		const overflow = await page.evaluate(
 			() => document.documentElement.scrollWidth - document.documentElement.clientWidth

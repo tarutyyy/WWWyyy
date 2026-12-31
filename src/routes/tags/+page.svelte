@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PaperEnd from '#lib/components/PaperEnd.svelte';
 	import SearchBox from '#lib/components/SearchBox.svelte';
 	import TagCloud from '#lib/components/TagCloud.svelte';
 	import { tags } from '#lib/tags.ts';
@@ -20,4 +21,5 @@
 	{:else}
 		<p>タグは、まだありません。</p>
 	{/if}
+	<PaperEnd current="tags" />
 </main>
