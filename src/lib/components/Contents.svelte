@@ -38,7 +38,7 @@
 		{#each rows as row (row.key)}
 			<li>
 				<a href={row.href} aria-current={row.key === current ? 'page' : undefined}>
-					<span class={{ u: row.key !== current }}>{row.title}</span>
+					<span class={{ u: row.key !== current }} data-same={row.key}>{row.title}</span>
 				</a>
 				<span class="count">{row.key === current ? 'いまここ' : row.count}</span>
 			</li>

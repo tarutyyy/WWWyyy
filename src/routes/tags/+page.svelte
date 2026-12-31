@@ -14,7 +14,7 @@
 </svelte:head>
 
 <main class="column">
-	<h1 class="title">タグ</h1>
+	<h1 class="title" data-same="tags">タグ</h1>
 	{#if tags.length > 0}
 		<SearchBox {tags} />
 		<TagCloud {items} />

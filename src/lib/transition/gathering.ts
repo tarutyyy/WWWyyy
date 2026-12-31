@@ -8,6 +8,7 @@
 import { awaken, chance, roam, stir, walk, type Point } from './flock.ts';
 import { glyphKey, planUnits } from './match.ts';
 import type { Glyph, Replica } from './replica.ts';
+import { pairSame, type MarkedGlyph } from './same.ts';
 import {
 	composeRow,
 	exchange,
@@ -48,6 +49,8 @@ export interface GatheringOptions {
 	readonly autonomous: boolean;
 	/** 歩く字の数の上限。超えるときは、`share` を下げる(字の多い紙面が、やかましくならないように)。 */
 	readonly crowd: number;
+	/** 読者が押した要素。この中の印(`data-same`)の付いた字は、必ず歩く。 */
+	readonly pressed?: Element;
 	/** 集まり方の種。書かなければ、毎回違う集まり方をする。 */
 	readonly seed?: number;
 	/** 動く字を、字の都合ではなく、この印で決める(比べるため)。 */
@@ -65,6 +68,19 @@ export const defaults: GatheringOptions = {
 	autonomous: false,
 	crowd: Infinity
 };
+
+/** 画面の中に見えている字か、押した所の字かを添えて、印の組を決める形にする。 */
+function marked(glyphs: readonly Glyph[], pressed?: Element): MarkedGlyph[] {
+	const top = window.scrollY;
+	const bottom = top + window.innerHeight;
+	return glyphs.map(({ text, y, height, run: { same } }) => ({
+		text,
+		mark: same?.name ?? null,
+		group: same?.element,
+		visible: y + height > top && y < bottom,
+		pressed: same !== null && (pressed?.contains(same.element) ?? false)
+	}));
+}
 
 /** 線が縮む時間と、広がる時間(ミリ秒)。 */
 const shrinkTime = 340;
@@ -182,10 +198,16 @@ export function assemble(
 	const top = window.scrollY;
 	const bottom = top + window.innerHeight;
 
+	// 必ず歩く字。数の上限(`crowd`)で間引かず、ほかの字の席の取り合いにも、入れない
+	const forced = autonomous ? pairSame(marked(from.glyphs, rest.pressed), marked(to.glyphs)) : [];
+	const forcedFrom = new Set(forced.map(([i]) => i));
+	const forcedTo = new Set(forced.map(([, j]) => j));
+
 	/** 旧の字と、同じ行のまま送られる新の字の番号。 */
 	const kept = autonomous
 		? keepRows(from.glyphs, to.glyphs, { top, bottom })
 		: new Map<number, number>();
+	for (const [i, j] of kept) if (forcedFrom.has(i) || forcedTo.has(j)) kept.delete(i);
 	const keptSeats = new Set(kept.values());
 
 	const blocks = new Map<Element, number>();
@@ -198,7 +220,7 @@ export function assemble(
 			x: glyph.x,
 			y: glyph.y,
 			block,
-			movable: movable?.to[j] ?? !keptSeats.has(j)
+			movable: movable?.to[j] ?? (!keptSeats.has(j) && !forcedTo.has(j))
 		};
 	});
 	// どの字がどの席を目指すかの見当だけを借りる(時刻と道筋は使わない)。
@@ -208,7 +230,9 @@ export function assemble(
 			key: keyOf(glyph),
 			x: glyph.x,
 			y: glyph.y,
-			movable: movable?.from[i] ?? (glyph.y >= top && glyph.y <= bottom && !kept.has(i))
+			movable:
+				movable?.from[i] ??
+				(glyph.y >= top && glyph.y <= bottom && !kept.has(i) && !forcedFrom.has(i))
 		})),
 		toGlyphs,
 		{
@@ -221,13 +245,14 @@ export function assemble(
 			focus: { top, bottom }
 		}
 	);
-	const pairs =
+	const chosen =
 		movable !== undefined
 			? matches
 			: awaken(
 					matches.map(([i, j]) => ({ from: from.glyphs[i], to: to.glyphs[j] })),
 					{ reach, share: Math.min(share, crowd / Math.max(1, matches.length)), seed }
 				).map((k) => matches[k]);
+	const pairs = [...chosen, ...forced];
 	const titlePairs = pairs.filter(([, j]) => !autonomous && inHeading(to.glyphs[j]));
 	const bodyPairs = pairs.filter(([, j]) => autonomous || !inHeading(to.glyphs[j]));
 

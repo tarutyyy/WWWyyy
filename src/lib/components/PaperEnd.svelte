@@ -9,7 +9,7 @@
 </script>
 
 <footer>
-	<p><a href={resolve('/')}><span class="u">WWWyyy</span></a></p>
+	<p><a href={resolve('/')}><span class="u" data-same="site">WWWyyy</span></a></p>
 	<Contents {current} />
 </footer>
 

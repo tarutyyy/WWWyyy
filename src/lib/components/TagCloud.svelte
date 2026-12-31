@@ -23,7 +23,7 @@
 		{#each items as { tag, weight } (tag.id)}
 			<li data-level={levelOf(weight, max)}>
 				<a href={resolve('/tags/[id]', { id: tag.id })}>
-					<span class="u">{tag.name}</span>
+					<span class="u" data-same={`tag:${tag.id}`}>{tag.name}</span>
 				</a>
 			</li>
 		{/each}

@@ -12,6 +12,11 @@
 </svelte:head>
 
 <main class="column">
-	<Paper title={data.title} items={data.items} path={resolve('/articles/[id]', { id: data.id })} />
+	<Paper
+		title={data.title}
+		items={data.items}
+		path={resolve('/articles/[id]', { id: data.id })}
+		same={data.id}
+	/>
 	<PaperEnd current={data.id} />
 </main>

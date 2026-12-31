@@ -21,9 +21,15 @@ export interface PageTurn {
 	cancel(): void;
 }
 
-export function startTurn(root: Element): PageTurn {
+export interface TurnOptions {
+	/** 読者が押した要素。この中の題名の字は、必ず歩く。 */
+	readonly pressed?: Element;
+}
+
+export function startTurn(root: Element, options: TurnOptions = {}): PageTurn {
 	const page = document.documentElement;
 	const from = mountReplica(root, document.body, { fixtures: true });
+	const { pressed } = options;
 	const scrolledFrom = window.scrollY;
 	const layers = [from.layer];
 	let animations: Animation[] = [];
@@ -59,7 +65,10 @@ export function startTurn(root: Element): PageTurn {
 			style.width = `${Math.max(parseFloat(style.width), page.scrollWidth)}px`;
 			style.height = `${Math.max(parseFloat(style.height), page.scrollHeight - shift)}px`;
 			const glyphs = from.glyphs.map((glyph) => ({ ...glyph, y: glyph.y + shift }));
-			animations = assemble({ layer: from.layer, glyphs }, to, manner).animations;
+			animations = assemble({ layer: from.layer, glyphs }, to, {
+				...manner,
+				pressed
+			}).animations;
 			// 途中で取り消すと、`finished` は失敗になる。それは異常ではない。
 			await Promise.allSettled(animations.map((animation) => animation.finished));
 		} finally {

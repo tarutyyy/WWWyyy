@@ -52,7 +52,9 @@
 		if (from === null || to === null || from.url.href === to.url.href) return;
 		if (isLab(from.route.id) || isLab(to.route.id)) return;
 		if (still() || sheet === undefined) return;
-		const current = startTurn(sheet);
+		const target = navigation.type === 'link' ? navigation.event.target : null;
+		const pressed = target instanceof Element ? (target.closest('a') ?? undefined) : undefined;
+		const current = startTurn(sheet, { pressed });
 		turn = current;
 		// 移動が取りやめになったり、失敗したりしたら、元に戻す
 		navigation.complete.catch(() => current.cancel());
@@ -74,7 +76,7 @@
 
 <div bind:this={sheet} data-sheet class={{ typeset: !isLab(page.route.id) }}>
 	{#if page.route.id !== '/' && !isLab(page.route.id)}
-		<header><a href={resolve('/')}><span class="u">WWWyyy</span></a></header>
+		<header><a href={resolve('/')}><span class="u" data-same="site">WWWyyy</span></a></header>
 	{/if}
 	{@render children()}
 	{#if !isLab(page.route.id)}

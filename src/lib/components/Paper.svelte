@@ -28,9 +28,11 @@
 		items: readonly ResolvedItem[];
 		/** このページの URL(`resolve` を通したもの)。組み替えた紙面の URL は、これに `n` を足す。 */
 		path: string;
+		/** 題名の字が「同じものを指す印」(目次やタグの紙面の、同じ題名と組にする)。 */
+		same?: string;
 	};
 
-	let { title, items, path }: Props = $props();
+	let { title, items, path, same }: Props = $props();
 
 	const turnSheet = getTurnSheet();
 	const notes = getAgentNotes();
@@ -86,7 +88,7 @@
 <!-- eslint-disable svelte/no-navigation-without-resolve -- `path` は、解決済みの URL -->
 
 <article>
-	<h1 class="title">{title}</h1>
+	<h1 class="title" data-same={same}>{title}</h1>
 
 	{#if paper.broken}
 		<p class="note" role="status">

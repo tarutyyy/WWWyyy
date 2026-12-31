@@ -8,7 +8,7 @@
 </svelte:head>
 
 <main>
-	<h1>WWWyyy</h1>
+	<h1 data-same="site">WWWyyy</h1>
 	<p class="subtitle">たるてぃのウェブサイト</p>
 	<Contents />
 </main>

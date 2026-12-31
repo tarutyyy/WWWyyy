@@ -23,6 +23,8 @@ export interface Run {
 	readonly decoration: Readonly<Record<string, string>> | null;
 	/** 文字を含む要素(テキストノードの親)。段落ごとにまとめるときなどに使う。 */
 	readonly element: Element;
+	/** 「同じものを指す印」(`data-same`)と、印の付いた要素。測った時の値を持つ(要素は、次の紙面で使い回されることがある)。 */
+	readonly same: { readonly name: string; readonly element: Element } | null;
 	/** 並びを含むテキストノードと、その中での並びの始まりの位置(UTF-16 の位置)。語を探すときなどに使う。 */
 	readonly node: Text;
 	readonly start: number;
@@ -95,6 +97,8 @@ export function captureGlyphs(root: Element, skip?: string): Glyph[] {
 		const parent = text.parentElement;
 		if (parent === null || (skip !== undefined && parent.closest(skip) !== null)) continue;
 		const style = pick(getComputedStyle(parent), glyphProperties);
+		const marked = parent.closest('[data-same]');
+		const same = marked && { name: marked.getAttribute('data-same')!, element: marked };
 		const decorated = findDecoratedAncestor(parent, root);
 		const decoration = decorated && pick(getComputedStyle(decorated), decorationProperties);
 
@@ -126,6 +130,7 @@ export function captureGlyphs(root: Element, skip?: string): Glyph[] {
 				style,
 				decoration,
 				element: parent,
+				same,
 				node: text,
 				start: first.index
 			};

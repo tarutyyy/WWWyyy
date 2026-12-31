@@ -49,7 +49,7 @@
 					{#each results as tag (tag.id)}
 						<li>
 							<a href={resolve('/tags/[id]', { id: tag.id })}>
-								<span class="u">{tag.name}</span>
+								<span class="u" data-same={`tag:${tag.id}`}>{tag.name}</span>
 							</a>
 						</li>
 					{/each}
