@@ -159,6 +159,11 @@ nix develop -c pnpm exec tsx mcp/server.ts
 WWWYYY_AUTHOR=1 nix develop -c pnpm exec tsx mcp/server.ts
 ```
 
+### 記事を作る手順書(skill)
+
+Claude Code で `/write-article` を実行すると、AI Agent が質問し、著者が自分の言葉で Node・関係・タグ・記事を作る手順を進めます
+(`.claude/skills/write-article/SKILL.md`)。保存には `wwwyyy-author` の MCP を使います。試作用に書いたタグは、開発サーバーの画面には出ません。
+
 ## CI
 
 プルリクエストを作ると、GitHub Actions(`.github/workflows/ci.yml`)が次の品質チェックを自動で実行します。
