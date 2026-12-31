@@ -5,23 +5,27 @@
 		"skeleton": {
 			"nodes": [
 				{
-					"id": "node-1",
+					"id": "node-pfbz1yvp",
 					"version": 1
 				},
 				{
-					"id": "node-2",
+					"id": "node-wxg75u6j",
 					"version": 1
 				},
 				{
-					"id": "node-3",
+					"id": "node-2a5zr74u",
 					"version": 1
 				},
 				{
-					"id": "node-4",
+					"id": "node-lmseulkt",
 					"version": 1
 				},
 				{
-					"id": "node-5",
+					"id": "node-317syis1",
+					"version": 1
+				},
+				{
+					"id": "node-7xig5ohr",
 					"version": 1
 				}
 			],
@@ -29,44 +33,28 @@
 		},
 		"order": [
 			{
-				"kind": "text",
-				"text": "WWWyyy は、たるてぃが、自分のために作っている、インターネット上の空間です。"
+				"kind": "node",
+				"id": "node-pfbz1yvp"
 			},
 			{
 				"kind": "node",
-				"id": "node-1"
-			},
-			{
-				"kind": "text",
-				"text": "ここには、クリーム色の空間と、文字があります。"
+				"id": "node-wxg75u6j"
 			},
 			{
 				"kind": "node",
-				"id": "node-2"
-			},
-			{
-				"kind": "text",
-				"text": "とはいえ、これは本物の紙ではありません。"
+				"id": "node-2a5zr74u"
 			},
 			{
 				"kind": "node",
-				"id": "node-3"
-			},
-			{
-				"kind": "text",
-				"text": "もう一つ、大切にしたいことがあります。"
+				"id": "node-lmseulkt"
 			},
 			{
 				"kind": "node",
-				"id": "node-4"
+				"id": "node-317syis1"
 			},
 			{
 				"kind": "node",
-				"id": "node-5"
-			},
-			{
-				"kind": "text",
-				"text": "まだ、作っている途中です。ゆっくり見ていってください。"
+				"id": "node-7xig5ohr"
 			}
 		],
 		"showGraph": false
