@@ -29,7 +29,20 @@
 					"version": 1
 				}
 			],
-			"edges": []
+			"edges": [
+				{
+					"id": "edge-9ji16eha",
+					"version": 1
+				},
+				{
+					"id": "edge-ewikwg48",
+					"version": 1
+				},
+				{
+					"id": "edge-h8432oun",
+					"version": 1
+				}
+			]
 		},
 		"order": [
 			{
