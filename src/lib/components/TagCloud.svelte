@@ -22,7 +22,9 @@
 	<ul>
 		{#each items as { tag, weight } (tag.id)}
 			<li data-level={levelOf(weight, max)}>
-				<a href={resolve('/tags/[id]', { id: tag.id })}>{tag.name}</a>
+				<a href={resolve('/tags/[id]', { id: tag.id })}>
+					<span class="u">{tag.name}</span>
+				</a>
 			</li>
 		{/each}
 	</ul>
@@ -33,7 +35,6 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: baseline;
-		justify-content: center;
 		gap: 0.75rem 2rem;
 		margin: 0;
 		padding: 0;
@@ -42,25 +43,22 @@
 
 	a {
 		color: inherit;
-		letter-spacing: 0.15em;
-		text-decoration: underline;
-		text-decoration-thickness: 1px;
-		text-underline-offset: 0.35em;
+		text-decoration: none;
 	}
 
 	li[data-level='1'] {
-		font-size: 0.875rem;
+		font-size: 15px;
 	}
 
 	li[data-level='2'] {
-		font-size: 1.0625rem;
+		font-size: 19px;
 	}
 
 	li[data-level='3'] {
-		font-size: 1.3125rem;
+		font-size: 23px;
 	}
 
 	li[data-level='4'] {
-		font-size: 1.625rem;
+		font-size: 28px;
 	}
 </style>

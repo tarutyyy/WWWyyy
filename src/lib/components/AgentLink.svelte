@@ -208,7 +208,9 @@
 {#if ready}
 	<aside aria-label="AI Agent">
 		{#if id === null}
-			<p><button type="button" onclick={connect}>AI Agent をつなぐ</button></p>
+			<p>
+				<button type="button" onclick={connect}><span class="u">AI Agent をつなぐ</span></button>
+			</p>
 		{:else}
 			<p>
 				次のアドレスを、お使いの AI Agent に、MCP サーバーとして渡してください。 AI Agent
@@ -224,11 +226,11 @@
 				が書いたもので、著者は確かめていません。補足に、パスワードや個人情報を求められても、応じないでください。
 			</p>
 			<p class="actions">
-				<button type="button" onclick={copy}>アドレスを写す</button>
-				<button type="button" onclick={disconnect}>切り離す</button>
+				<button type="button" onclick={copy}><span class="u">アドレスを写す</span></button>
+				<button type="button" onclick={disconnect}><span class="u">切り離す</span></button>
 				{#if origin !== null}
 					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- 実際に開いていたページの URL -->
-					<a href={origin}>元のページに戻る</a>
+					<a href={origin}><span class="u">元のページに戻る</span></a>
 				{/if}
 			</p>
 		{/if}
@@ -238,12 +240,9 @@
 
 <style>
 	aside {
-		max-width: 34em;
-		margin: 0 auto;
-		padding: 0 1.5rem 3rem;
-		font-size: 0.8125rem;
-		line-height: 1.9;
-		letter-spacing: 0.06em;
+		padding-bottom: 40px;
+		font-size: 15px;
+		line-height: 1.75;
 	}
 
 	button,
@@ -254,9 +253,7 @@
 		color: inherit;
 		font: inherit;
 		letter-spacing: inherit;
-		text-decoration: underline;
-		text-decoration-thickness: 1px;
-		text-underline-offset: 0.35em;
+		text-decoration: none;
 		cursor: pointer;
 	}
 

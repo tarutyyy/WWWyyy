@@ -86,7 +86,7 @@
 <!-- eslint-disable svelte/no-navigation-without-resolve -- `path` は、解決済みの URL -->
 
 <article>
-	<h1>{title}</h1>
+	<h1 class="title">{title}</h1>
 
 	{#if paper.broken}
 		<p class="note" role="status">
@@ -94,7 +94,7 @@
 		</p>
 	{:else if isRecomposed}
 		<p class="note">
-			組み替えた紙面です。<a href={path}>元の紙面に戻る</a>
+			組み替えた紙面です。<a href={path}><span class="u">元の紙面に戻る</span></a>
 		</p>
 	{/if}
 
@@ -109,14 +109,16 @@
 			aria-label="除く: {opening(node.body)}"
 			data-sveltekit-reset="false"
 		>
-			除く
+			<span class="u">除く</span>
 		</a>
 	{/snippet}
 	{#snippet agentNotes(node: { id: string })}
 		{#each notes.of(node.id) as note (note.id)}
 			<aside class="agent-note" aria-label="AI の補足" data-note-id={note.id}>
 				<p class="by">
-					AI の補足<button type="button" onclick={() => notes.remove(note.id)}>消す</button>
+					AI の補足<button type="button" onclick={() => notes.remove(note.id)}>
+						<span class="u">消す</span>
+					</button>
 				</p>
 				<p class="text">{note.text}</p>
 			</aside>
@@ -137,8 +139,10 @@
 				<ul class="suggestions" aria-label="足せる考え">
 					{#each suggestions as { node, why, pins } (node.id)}
 						<li>
-							<a href={href(pins)} data-sveltekit-reset="false">{opening(node.body)}</a>
-							<span>{why}</span>
+							<a href={href(pins)} data-sveltekit-reset="false">
+								<span class="u">{opening(node.body)}</span>
+							</a>
+							<span class="why">{why}</span>
 						</li>
 					{/each}
 				</ul>
@@ -147,31 +151,26 @@
 				<h2>絞る</h2>
 				<ul class="narrowings" aria-label="絞る">
 					{#each narrowings as { tag, pins } (tag.id)}
-						<li><a href={href(pins)} data-sveltekit-reset="false">{tag.name}</a></li>
+						<li>
+							<a href={href(pins)} data-sveltekit-reset="false">
+								<span class="u">{tag.name}</span>
+							</a>
+						</li>
 					{/each}
 				</ul>
 			{/if}
 		{/if}
 		<button type="button" onclick={() => turnSheet(() => (editing = isEditing ? null : path))}>
-			{isEditing ? '組み替えを終える' : 'この紙面を組み替える'}
+			<span class="u">{isEditing ? '組み替えを終える' : 'この紙面を組み替える'}</span>
 		</button>
 	</section>
 {/if}
 
 <style>
-	h1 {
-		margin-bottom: 2.5rem;
-		font-size: clamp(1.375rem, 1.2rem + 1vw, 1.75rem);
-		font-weight: 500;
-		letter-spacing: 0.1em;
-		line-height: 1.5;
-	}
-
 	.note {
 		margin-bottom: 2rem;
-		font-size: 0.8125rem;
-		line-height: 1.9;
-		letter-spacing: 0.06em;
+		font-size: 15px;
+		line-height: 1.75;
 	}
 
 	a,
@@ -182,9 +181,7 @@
 		color: inherit;
 		font: inherit;
 		letter-spacing: inherit;
-		text-decoration: underline;
-		text-decoration-thickness: 1px;
-		text-underline-offset: 0.35em;
+		text-decoration: none;
 		cursor: pointer;
 	}
 
@@ -192,7 +189,7 @@
 	.exclude {
 		display: inline-block;
 		margin-left: 0.75em;
-		font-size: 0.75rem;
+		font-size: 15px;
 		text-indent: 0;
 	}
 
@@ -201,14 +198,8 @@
 		margin: 0.75rem 0 1rem;
 		padding-left: 2em;
 		font-family: var(--font-sans);
-		font-size: 0.8125rem;
-		line-height: 1.8;
-		letter-spacing: 0.04em;
-	}
-
-	.agent-note .by {
-		font-size: 0.75rem;
-		letter-spacing: 0.1em;
+		font-size: 15px;
+		line-height: 1.75;
 	}
 
 	.agent-note button {
@@ -222,16 +213,14 @@
 
 	.recompose {
 		margin-top: 2.5rem;
-		font-size: 0.8125rem;
-		line-height: 1.9;
-		letter-spacing: 0.06em;
+		font-size: 15px;
+		line-height: 1.75;
 	}
 
 	h2 {
 		margin: 0 0 0.5rem;
 		font-size: inherit;
-		font-weight: 500;
-		letter-spacing: 0.1em;
+		font-weight: 400;
 	}
 
 	ul {
@@ -245,10 +234,9 @@
 	}
 
 	/* 足せる理由。著者が書いた関係の理由か、タグの名前。 */
-	.suggestions span {
+	.suggestions .why {
 		display: block;
 		padding-left: 1em;
-		font-size: 0.75rem;
 	}
 
 	.narrowings {

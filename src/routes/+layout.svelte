@@ -72,29 +72,48 @@
 <!-- 画面の大きさが変わったら、座標が合わなくなるので、組み変えをすぐに終わらせる。 -->
 <svelte:window onresize={() => turn?.cancel()} />
 
-<div bind:this={sheet} data-sheet>
+<div bind:this={sheet} data-sheet class={{ typeset: !isLab(page.route.id) }}>
 	{#if page.route.id !== '/' && !isLab(page.route.id)}
-		<header><a href={resolve('/')}>WWWyyy</a></header>
+		<header><a href={resolve('/')}><span class="u">WWWyyy</span></a></header>
 	{/if}
 	{@render children()}
 	{#if !isLab(page.route.id)}
-		<AgentLink />
+		<!-- AI Agent の欄は、JavaScript が動いてから現れる。紙面が後から動かないように、場所を先に取る。 -->
+		<div class="agent">
+			<AgentLink />
+		</div>
 	{/if}
 </div>
 
 <style>
-	/* どのページからも、すぐトップへ戻れるように、左上に小さくサイト名を置く。 */
+	/* 短い紙面(トップ)が、1 画面に収まるように、紙面を画面の高さの縦並びにする。 */
+	.typeset {
+		display: flex;
+		flex-direction: column;
+		min-height: 100svh;
+	}
+
+	/* トップ以外の紙面の左上に、トップへ戻るサイト名を置く。固定せず、紙面と一緒に流れる。 */
 	header {
 		position: absolute;
-		top: 1.25rem;
-		left: 1.5rem;
-		font-size: 0.875rem;
-		letter-spacing: 0.14em;
+		top: 18px;
+		left: 24px;
+		font-size: 20px;
+		letter-spacing: 0.04em;
+		line-height: 1.5;
 	}
 
 	header a {
+		display: inline-block;
+		min-height: 44px;
 		color: inherit;
 		text-decoration: none;
+	}
+
+	.agent {
+		width: var(--column);
+		min-height: 6rem;
+		margin: 0 auto;
 	}
 
 	/* 組み変えている間は、紙面を隠し、その複製(字、罫線、入力欄)だけを見せる。 */

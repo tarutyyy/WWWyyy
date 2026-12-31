@@ -31,21 +31,16 @@
 </div>
 
 <style>
-	/* 書籍の組版を意識する。行間を広く、字間をわずかに開ける。行長は置き場所の欄が決める。 */
-	.article-body {
-		font-size: clamp(1rem, 0.95rem + 0.25vw, 1.0625rem);
-		line-height: 2;
-		letter-spacing: 0.04em;
-	}
+	/* 文字の大きさと行間は、紙面の指定(`app.css`)のまま。行長は、置き場所の柱が決める。 */
 
 	/*
 		段落は、字下げではなく、段落の間の余白で区切る(本文の中の改行と、段落の切れ目を見分けられるように)。
-		本文の空白と改行は、そのまま表示する。折り返しは、文節の切れ目を選ぶ(対応するブラウザだけ)。
+		本文の空白と改行は、そのまま表示し、両端を揃える。
 	*/
 	p {
 		white-space: pre-wrap;
 		overflow-wrap: break-word;
-		word-break: auto-phrase;
+		text-align: justify;
 	}
 
 	p:not(:first-child) {

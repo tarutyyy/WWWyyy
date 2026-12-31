@@ -37,7 +37,7 @@
 			{/each}
 		</select>
 		<input type="search" aria-label="自由記述" placeholder="自由記述" bind:value={query} />
-		<button type="submit">検索</button>
+		<button type="submit"><span class="u">検索</span></button>
 	</form>
 
 	<div aria-live="polite">
@@ -47,7 +47,11 @@
 			{:else}
 				<ul aria-label="検索結果">
 					{#each results as tag (tag.id)}
-						<li><a href={resolve('/tags/[id]', { id: tag.id })}>{tag.name}</a></li>
+						<li>
+							<a href={resolve('/tags/[id]', { id: tag.id })}>
+								<span class="u">{tag.name}</span>
+							</a>
+						</li>
 					{/each}
 				</ul>
 			{/if}
@@ -59,7 +63,6 @@
 	form {
 		display: flex;
 		flex-wrap: wrap;
-		justify-content: center;
 		gap: 0.75rem;
 	}
 
@@ -72,8 +75,7 @@
 		background: transparent;
 		color: inherit;
 		font: inherit;
-		font-size: 0.875rem;
-		letter-spacing: 0.1em;
+		font-size: 15px;
 	}
 
 	button {
@@ -88,7 +90,6 @@
 	ul {
 		display: flex;
 		flex-wrap: wrap;
-		justify-content: center;
 		gap: 0.75rem 2rem;
 		margin: 0;
 		padding: 0;
@@ -97,15 +98,10 @@
 
 	a {
 		color: inherit;
-		font-size: 0.9375rem;
-		letter-spacing: 0.1em;
-		text-decoration: underline;
-		text-decoration-thickness: 1px;
-		text-underline-offset: 0.35em;
+		text-decoration: none;
 	}
 
 	.none {
-		font-size: 0.875rem;
-		letter-spacing: 0.1em;
+		font-size: 15px;
 	}
 </style>
